@@ -416,6 +416,10 @@ html,body{background:#10193b}
 #stub .stubbox p{margin:0 0 10px} #stub .soon{color:#7a6446}
 #stub .stublink{display:inline-block;margin-top:4px;padding:10px 14px;background:#2f6f8a;color:#fff;text-decoration:none;border:2px solid #1d150c;box-shadow:2px 2px 0 #1d150c;font-family:"Press Start 2P",monospace;font-size:9px}
 
+.sign .sn{font-size:6px}
+.sign .ss,.sign.back .ss{font-size:13px;max-width:104px;text-overflow:ellipsis}
+.sign,.sign.back{min-width:54px;padding:3px 7px 2px}
+
 </style>
 </head>
 <body>
@@ -1121,7 +1125,7 @@ let paintMusic=null;
 // ---------- 8-bit animated scene (original art, drawn in code) ----------
 (function(){
   const cv=document.getElementById("scene"), cx=cv.getContext("2d");
-  let MODE="home", paused=false, BUILDINGS=[], PSC=1, lastLand=innerWidth>innerHeight; const HOMEFLIP=()=>{ const l=innerWidth>innerHeight; if(l!==lastLand){ lastLand=l; PSC=1; return true; } return false; }; const anchors={};
+  let MODE="home", paused=false, BUILDINGS=[], PSC=(innerWidth>innerHeight?0.85:1), lastLand=innerWidth>innerHeight; const HOMEFLIP=()=>{ const l=innerWidth>innerHeight; if(l!==lastLand){ lastLand=l; PSC=l?0.85:1; return true; } return false; }; const anchors={};
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const BAYER=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]].map(r=>r.map(v=>(v+0.5)/16));
   let W,H,P,G,bg,near,smoke=[],t=0,stars=[],clouds=[],embers=[],tufts=[],birds=null,windows=[],hill,kx,ky;
@@ -1415,7 +1419,8 @@ let paintMusic=null;
     /* ---- home screen: one building per tracker, in front of the citadel ---- */
     for(const k in anchors) delete anchors[k];
     if(HOME){
-      const SL=[{dx:-72,dy:46},{dx:72,dy:46},{dx:-36,dy:24},{dx:36,dy:24},{dx:-118,dy:30},{dx:-166,dy:56},{dx:-212,dy:30},{dx:118,dy:30},{dx:168,dy:56},{dx:214,dy:30}];       // tower slots; new trackers take the next free one
+      const HF=Math.max(160,W/2-34), SX=i=>Math.round(118+(HF-118)*i/2);
+      const SL=[{dx:-72,dy:46},{dx:72,dy:46},{dx:-36,dy:24},{dx:36,dy:24},{dx:-SX(0),dy:30},{dx:-SX(1),dy:56},{dx:-SX(2),dy:30},{dx:SX(0),dy:30},{dx:SX(1),dy:56},{dx:SX(2),dy:30}];       // tower slots; new trackers take the next free one
       const WOOD="#4a3020";
       const barrel=(bx,bby)=>{ for(let y=0;y<6;y++){ const hw=(y===0||y===5)?2:3; for(let x=-hw;x<=hw;x++) px(b,bx+x,bby-6+y,(y===1||y===4)?"#2a1a0e":(x<0?"#8a5a2b":"#5a3a1c")); } };
       const door=(cxd,by,wood)=>{ for(let y=by-9;y<by;y++) for(let x=cxd-4;x<=cxd+4;x++){ const arch=(y===by-9&&Math.abs(x-cxd)>=3)||(y===by-8&&Math.abs(x-cxd)>=4); if(!arch) px(b,x,y, wood?(x===cxd?"#2a1a10":(x<cxd?"#6e4a2b":"#5a3c22")):"#241420"); }
@@ -1606,20 +1611,17 @@ let paintMusic=null;
     blobTree(b,4,G-2,Math.round(W*0.07),601); blobTree(b,Math.round(W*0.08),G+4,Math.round(W*0.05),602);
     // flowers through near field
     for(let y=G-8;y<H;y++) for(let i=0;i<W;i++){ if(y<hill[i]) continue; const q=r(); if(q<0.006) px(b,i,y,"#c8343a"); else if(q<0.008) px(b,i,y,"#efe6dc"); else if(q<0.06) px(b,i,y,q<0.03?"#5f6c2c":"#7a8436"); }
-    /* the knight's pack, left by the bush: satchel, a rolled map, a bedroll */
+    /* the knight's pack, set down right in front of the bush */
     if(HOME){
-      const bx=Math.round(W*0.15), bb=Math.min(H-6,G+42), C={K:"#2a1a0e",B:"#8a5a2b",L:"#b98146",D:"#5a3a1c",G:"#e0b030",P:"#f0e0b0",p:"#cdb98a",R:"#c62e2e",S:"#3a2616",T:"#b9a06a",U:"#8a7440",W:"#e8e0cc"};
+      const bx=Math.round(W*0.075), bb=Math.min(H-6,G+27), C={K:"#24160a",B:"#8a5a2b",L:"#b98146",D:"#5a3a1c",G:"#e8c040",g:"#9a7a18",T:"#d8c07c",U:"#a88c4a",R:"#c62e2e",P:"#f0e0b0",p:"#cdb98a",S:"#3a2616"};
       const spr=(rows,x0,y0)=>rows.forEach((r,y)=>{ for(let x=0;x<r.length;x++){ const c=r[x]; if(c!==".") px(b,x0+x,y0+y,C[c]); } });
-      for(let x=-11;x<=11;x++){ px(b,bx+x,bb+1,"#4f5d2a"); if(Math.abs(x)<9) px(b,bx+x,bb+2,"#566632"); }
-      // bedroll lying behind
-      spr([".KKKKKKKK.","KTTTTTTTTK","KTUUUUUUTK","KTTTTTTTTK",".KKKKKKKK."],bx-17,bb-4);
-      // rolled map leaning on the bag
-      spr(["KKKKK","KPPpK","KPRRK","KPPpK","KPPpK","KPRRK","KPPpK","KKKKK"],bx+7,bb-9);
-      // satchel
-      spr(["...KKKKKKKK...","..KLLLLLLLLK..",".KLBBBBBBBBDK.","KLBBBBBBBBBBDK","KLBBBBGGBBBBDK","KLBBBBGGBBBBDK","KLDDDDDDDDDDDK","KBBBBBBBBBBBDK","KBBBBBBBBBBBDK","KDDDDDDDDDDDDK",".KKKKKKKKKKKK."],bx-7,bb-11);
-      for(let x=-5;x<=5;x++) px(b,bx+x,bb-6,"#3a2616");                      // flap seam
-      px(b,bx-6,bb-12,C.S); px(b,bx-5,bb-13,C.S); px(b,bx-3,bb-14,C.S); px(b,bx-1,bb-14,C.S); px(b,bx+1,bb-14,C.S); px(b,bx+3,bb-13,C.S); px(b,bx+5,bb-12,C.S);   // strap
-      anchors.bag={x:bx,y:bb,w:26,h:16};
+      for(let x=-12;x<=12;x++){ px(b,bx+x,bb+1,"#3f4c22"); if(Math.abs(x)<10) px(b,bx+x,bb+2,"#4a5a28"); }
+      spr(["..KKKKKKKKKKKKKKKK..",".KTTTTTTTTTTTTTTTTK.",".KTUUUUUUUUUUUUUUTK.","..KKKKKKKKKKKKKKKK.."],bx-10,bb-21);          // bedroll strapped on top
+      px(b,bx-5,bb-20,C.R); px(b,bx-5,bb-19,C.R); px(b,bx+4,bb-20,C.R); px(b,bx+4,bb-19,C.R);
+      spr(["......KKKKKKKK......","....KKLLLLLLLLKK....","...KLLBBBBBBBBBDK...","..KLBBBBBBBBBBBDDK..","..KLBBBBBGGBBBBBDK..","..KLBBBBBGgBBBBBDK..","..KLDDDDDDDDDDDDDK..","..KBBBBBBBBBBBBBDK..",".KKBBLLLLLLLLBBBDKK.",".KLBBLBBBBBBLBBBDDK.",".KLBBLBGGBBBLBBBDDK.",".KLBBLBBBBBBLBBBDDK.",".KLBBLLLLLLLLBBBDDK.",".KBBBBBBBBBBBBBBDDK.",".KBBBBBBBBBBBBBBDDK.",".KDDDDDDDDDDDDDDDDK.","..KKKKKKKKKKKKKKKK.."],bx-10,bb-17);
+      for(let y=0;y<8;y++){ px(b,bx-11,bb-14+y,C.S); px(b,bx+10,bb-14+y,C.S); }                                                  // side straps
+      spr(["KKK","KPK","KRK","KPK","KPK","KKK"],bx+11,bb-14);                                                                    // map tube strapped to the side
+      anchors.bag={x:bx,y:bb,w:26,h:22};
     }
     
     // dynamic bits
@@ -2831,17 +2833,17 @@ const Lib=(function(){
 /* ADD A TOWER: put a new <div id="xyz" class="screen"> in the page, write its module (it should expose
    ready()/stat()/enter()), then add one line here. The castle draws a building in the next free slot (0-3). */
 const TRACKERS=[
-  {id:"tf",   name:"THE ARMORY",     slot:0, kind:"armory", screen:"tf",   stat:()=>TF.stat(),   enter:()=>TF.enter()},
-  {id:"fuel", name:"THE GREAT HALL", slot:1, kind:"hall",   screen:"fuel", stat:()=>Fuel.stat(), enter:()=>Fuel.enter()},
-  {id:"lib",  name:"GRAND LIBRARY",  slot:2, kind:"library",screen:"lib",  stat:()=>Lib.stat(),  enter:()=>Lib.enter()},
-  {id:"time", name:"QUINN'S TIMELINE",slot:3, kind:"clocktower",screen:"stub:time", stat:()=>"my story",  about:"Your life, in order. Big moments pulled from your notes, month by month.", link:{href:"https://docs.google.com/document/d/1uVrPRsAQzNNtX-NKGqYnM85U9snxRCO6RPBfLkUI2jk/edit",label:"Open Quinn's Timeline"}},
-  {id:"obs",  name:"THE OBSERVATORY", slot:4, kind:"observatory",screen:"stub:obs",  stat:()=>"goals",      about:"Long-term goals, places to go, and the ladder you climb toward them."},
-  {id:"tre",  name:"THE TREASURY",    slot:5, kind:"treasury",   screen:"stub:tre",  stat:()=>"money",      about:"Money in, money out, and what you are building toward."},
-  {id:"forge",name:"THE FORGE",       slot:6, kind:"forge",      screen:"stub:forge",stat:()=>"build",      about:"Where you make things: projects, products, the app."},
-  {id:"mer",  name:"MERCHANT DISTRICT",slot:7,kind:"merchants",  screen:"stub:mer",  stat:()=>"sell",       about:"Selling: the vendor table, Marketplace, the clothing brand."},
-  {id:"emb",  name:"THE EMBASSY",     slot:8, kind:"embassy",    screen:"stub:emb",  stat:()=>"people",     about:"Relationships and outreach: who to reach, and when."},
-  {id:"press",name:"THE PRESS",       slot:9, kind:"press",      screen:"stub:press",stat:()=>"publish",    about:"Content and publishing: videos, posts, writing."},
-  {id:"bag",  name:"THE PACK",        slot:10,kind:"bag",        screen:"stub:bag",  stat:()=>"map & gear", about:"The knight's gear. A map and more will live here."},
+  {id:"tf",   name:"ARMORY",     slot:0, kind:"armory", screen:"tf",   stat:()=>TF.stat(),   enter:()=>TF.enter()},
+  {id:"fuel", name:"GREAT HALL", slot:1, kind:"hall",   screen:"fuel", stat:()=>Fuel.stat(), enter:()=>Fuel.enter()},
+  {id:"lib",  name:"LIBRARY",  slot:2, kind:"library",screen:"lib",  stat:()=>Lib.stat(),  enter:()=>Lib.enter()},
+  {id:"time", name:"TIMELINE",slot:3, kind:"clocktower",screen:"stub:time", stat:()=>"my story",  about:"Your life, in order. Big moments pulled from your notes, month by month.", link:{href:"https://docs.google.com/document/d/1uVrPRsAQzNNtX-NKGqYnM85U9snxRCO6RPBfLkUI2jk/edit",label:"Open Quinn's Timeline"}},
+  {id:"obs",  name:"OBSERVATORY", slot:4, kind:"observatory",screen:"stub:obs",  stat:()=>"goals",      about:"Long-term goals, places to go, and the ladder you climb toward them."},
+  {id:"tre",  name:"TREASURY",    slot:5, kind:"treasury",   screen:"stub:tre",  stat:()=>"money",      about:"Money in, money out, and what you are building toward."},
+  {id:"forge",name:"FORGE",       slot:6, kind:"forge",      screen:"stub:forge",stat:()=>"build",      about:"Where you make things: projects, products, the app."},
+  {id:"mer",  name:"MERCHANTS",slot:7,kind:"merchants",  screen:"stub:mer",  stat:()=>"sell",       about:"Selling: the vendor table, Marketplace, the clothing brand."},
+  {id:"emb",  name:"EMBASSY",     slot:8, kind:"embassy",    screen:"stub:emb",  stat:()=>"people",     about:"Relationships and outreach: who to reach, and when."},
+  {id:"press",name:"PRESS",       slot:9, kind:"press",      screen:"stub:press",stat:()=>"publish",    about:"Content and publishing: videos, posts, writing."},
+  {id:"bag",  name:"PACK",        slot:10,kind:"bag",        screen:"stub:bag",  stat:()=>"map & gear", about:"The knight's gear. A map and more will live here."},
 ];
 
 const Router=(function(){
@@ -2874,7 +2876,7 @@ const Home=(function(){
     TRACKERS.forEach(t=>{
       const a=Scene.anchors[t.id], el=$("sign-"+t.id); if(!el) return; el.style.display=a?"":"none"; if(!a) return;
       const half=(el.offsetWidth||124)/2+6, px=Math.max(half,Math.min(innerWidth-half,a.x/W*innerWidth));
-      const k=innerHeight/H; el.style.left=px+"px"; el.style.top=Math.max(6,Math.round((a.y-a.h)*k-el.offsetHeight-16))+"px"; el.style.setProperty("--d",(-(TRACKERS.indexOf(t)*0.7))+"s");
+      const k=innerHeight/H; el.style.left=px+"px"; el.style.top=Math.max(6,Math.round((a.y-Math.min(a.h,24))*k-el.offsetHeight-12))+"px"; el.style.setProperty("--d",(-(TRACKERS.indexOf(t)*0.7))+"s");
       el.style.setProperty("--hx",(a.x/W*innerWidth-px)+"px");
       el.style.setProperty("--bw",(a.w*P)+"px"); el.style.setProperty("--bh",(a.h*P)+"px");
     });
@@ -2897,7 +2899,7 @@ const Home=(function(){
   function edgeGlow(){ try{ const cv=document.getElementById("scene"), g=cv.getContext("2d"), n=10, st=[];
     for(let i=0;i<n;i++){ const y=Math.min(cv.height-1,Math.round(i/(n-1)*(cv.height-1))), d=g.getImageData(1,y,1,1).data; st.push("rgb("+d[0]+","+d[1]+","+d[2]+") "+Math.round(i/(n-1)*100)+"%"); }
     const bg="linear-gradient(to bottom,"+st.join(",")+")"; document.documentElement.style.background=bg; document.body.style.background=bg; }catch(e){} }
-  function paintSigns(){ TRACKERS.forEach(t=>{ const el=$("stat-"+t.id); if(el){ let s="…"; try{ s=t.stat(); }catch(e){} el.textContent=s; } }); }
+  function paintSigns(){ TRACKERS.forEach(t=>{ const el=$("stat-"+t.id); if(el){ let s="…"; try{ s=t.stat(); }catch(e){} el.textContent=s; } }); setTimeout(()=>{ try{ layout(); }catch(e){} },30); }
   function paintKing(){
     const v=K.view();
     $("pl-top").textContent="KING · LV "+v.level;
@@ -2996,7 +2998,7 @@ const Home=(function(){
     $("plaque").addEventListener("click",openKing);
     $("ksheet").addEventListener("click",e=>{ if(e.target.id==="ksheet") $("ksheet").classList.remove("show"); });
     $("qsheet").addEventListener("click",e=>{ if(e.target.id==="qsheet") closeEditor(); });
-    document.addEventListener("scenebuilt",()=>{ layout(); edgeGlow(); });
+    document.addEventListener("scenebuilt",()=>{ layout(); edgeGlow(); }); try{ document.fonts&&document.fonts.ready.then(()=>layout()); }catch(e){}
     K.onChange(refresh); document.addEventListener("libchange",()=>{ refresh(); }); Env.onChange(()=>{ paintWx(); try{ Scene.rebuild(); }catch(e){} });
     setInterval(()=>{ Env.tick(); },60000);
     document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ K.touch(); refresh(); } });
