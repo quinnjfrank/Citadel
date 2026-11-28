@@ -1652,16 +1652,11 @@ let paintMusic=null;
     blobTree(b,4,G-2,Math.round(W*0.07),601); blobTree(b,Math.round(W*0.08),G+4,Math.round(W*0.05),602);
     // flowers through near field
     for(let y=G-8;y<H;y++) for(let i=0;i<W;i++){ if(y<hill[i]) continue; const q=r(); if(q<0.006) px(b,i,y,"#c8343a"); else if(q<0.008) px(b,i,y,"#efe6dc"); else if(q<0.06) px(b,i,y,q<0.03?"#5f6c2c":"#7a8436"); }
-    /* the knight's pack: a proper rucksack set down on a clean patch of grass in front of the bush */
     if(HOME){
       const bx=Math.round(W*0.085), bb=Math.min(H-8,G+4+Math.round(W*0.05*0.9)+22);
-      const K="#1f1208", GOLD="#e8c040", S=2, x0=bx-12*S, y0=bb-28*S;
+      const K="#1f1208", GOLD="#e8c040", S=1, x0=bx-12*S, y0=bb-28*S;
       const R=(x,y,w,h,c)=>{ for(let j=0;j<h*S;j++) for(let i=0;i<w*S;i++) px(b,x0+x*S+i,y0+y*S+j,c); };
       const RR=(x,y,w,h,c)=>{ for(let j=0;j<h;j++) for(let i=0;i<w;i++){ if((j===0||j===h-1)&&(i===0||i===w-1)) continue; R(x+i,y+j,1,1,c); } };
-      // clean patch of grass so nothing from the meadow shows through or behind the pack
-      const GR=["#8e963e","#7a8638","#6c7a34"];
-      for(let j=-8*S;j<=7*S;j++) for(let i=-22*S;i<=22*S;i++){ const d=(i*i)/(22*S*22*S)+(j*j)/(7.5*S*7.5*S); if(d<=0.85) px(b,bx+i,bb-1+j+4,BAYER[(bb+j)&3][(bx+i)&3]<0.4?GR[1]:GR[0]); }
-      for(let i=-13*S;i<=13*S;i++){ px(b,bx+i,bb+1,"#3f4c22"); if(Math.abs(i)<12*S) px(b,bx+i,bb+2,"#4a5a28"); }            // ground shadow
       // bedroll strapped on top
       RR(1,0,23,8,K); RR(2,1,21,6,"#d8c690"); R(2,4,21,3,"#a88f56"); R(2,1,21,1,"#ece0b4");
       R(2,1,3,6,"#9a8450"); R(3,2,1,4,"#7a6638"); R(20,1,3,6,"#e6d8a4"); R(21,2,1,4,"#b4a068");
@@ -1683,7 +1678,7 @@ let paintMusic=null;
       R(5,-12,14,13,K); R(6,-11,12,11,"#efe2b4"); R(6,-11,12,1,"#fff6d2"); R(17,-11,1,11,"#c9b27a");
       for(const ly of [-9,-7,-5,-3]) R(8,ly,8,1,"#8a6a3a"); R(8,-9,1,1,"#b43a30"); R(8,-7,1,1,"#b43a30");
       R(4,-1,16,2,K); R(5,-1,14,1,"#d8c690");
-      anchors.bag={x:bx,y:bb,w:30*S,h:40*S,big:74};
+      anchors.bag={x:bx,y:bb,w:30*S,h:40*S,big:44};
     }
     
     // dynamic bits
@@ -1695,7 +1690,7 @@ let paintMusic=null;
     tufts=[];
     for(let y=HZ+8;y<(HOME?H:Math.min(H,G+60));y++){
       const near=(y-HZ)/(G-HZ); const per=Math.round(W*(0.04+0.22*Math.min(1.3,near)));
-      for(let k=0;k<per;k++){ const x=Math.floor(r()*W); if(y<hill[x]) continue; if(Math.abs(x-kx)<5 && Math.abs(y-ky)<3) continue; if(anchors.bag && Math.abs(x-anchors.bag.x)<30 && y>anchors.bag.y-64 && y<anchors.bag.y+8) continue;
+      for(let k=0;k<per;k++){ const x=Math.floor(r()*W); if(y<hill[x]) continue; if(Math.abs(x-kx)<5 && Math.abs(y-ky)<3) continue; if(anchors.bag && Math.abs(x-anchors.bag.x)<20 && y>anchors.bag.y-34 && y<anchors.bag.y+4) continue;
         const h=Math.max(1,Math.round((1+r()*2.2)*Math.min(1.6,0.5+near))); const tone=r();
         tufts.push({x,y,h,tone,ph:r()*6.28,near:Math.min(1.4,near)}); }
     }
