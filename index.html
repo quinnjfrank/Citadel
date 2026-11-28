@@ -188,7 +188,8 @@ html,body{margin:0;background:var(--bg);color:var(--text);font-family:VT323,mono
 #fuel .pchk.pop{animation:pchk .7s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pchk{0%{transform:scale(0) rotate(-40deg)}60%{transform:scale(1.9) rotate(8deg)}100%{transform:scale(1)}}
 #fuel{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
-#fuel .fback{background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:8px 12px;font:500 13px "Space Grotesk",system-ui,sans-serif;margin:0 0 10px}
+#fuel .fback{background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:8px 12px;font:500 13px "Space Grotesk",system-ui,sans-serif;margin:0}
+#fuel .top{flex-wrap:nowrap}
 
 /* ===== Great Hall: parchment scrolls over the living castle ===== */
 #fuel{--card:#f4e7c6;--card2:#e3d1a0;--line:#4a3520;--tx:#2b1d10;--mute:#7a6446;--acc:#2f7a2a;--acc2:#4a9a3a;--warn:#b5651d;--p:#3a6aa8;background:transparent;color:var(--tx)}
@@ -420,6 +421,9 @@ html,body{background:#10193b}
 .sign .ss,.sign.back .ss{font-size:13px;max-width:104px;text-overflow:ellipsis}
 .sign,.sign.back{min-width:54px;padding:3px 7px 2px}
 
+/* never let a screen's content sit under the status bar, notch or rounded corners */
+.screen:not(#home){padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+
 </style>
 </head>
 <body>
@@ -469,14 +473,14 @@ html,body{background:#10193b}
 </div></div>
 <div id="fuel" class="screen">
 <div class="wrap">
-  <button class="fback" data-back>&larr; Castle</button>
   <div class="top">
+    <button class="fback" data-back>&larr; Castle</button>
     <div class="daynav">
       <button id="prev" aria-label="Previous day">‹</button>
       <div class="dlabel" id="dlabel">Today</div>
       <button id="next" aria-label="Next day">›</button>
     </div>
-    <div style="display:flex;align-items:center;gap:8px"><div class="status" id="status">saving locally</div><button id="sndBtn" style="background:var(--card);border:1px solid var(--line);color:var(--tx);width:36px;height:36px;border-radius:10px;font-size:16px">🔊</button></div>
+    <div style="display:none"><div class="status" id="status"></div><button id="sndBtn" type="button"></button></div>
   </div>
 
   <div class="hero">
@@ -1125,7 +1129,7 @@ let paintMusic=null;
 // ---------- 8-bit animated scene (original art, drawn in code) ----------
 (function(){
   const cv=document.getElementById("scene"), cx=cv.getContext("2d");
-  let MODE="home", paused=false, BUILDINGS=[], PSC=(innerWidth>innerHeight?0.85:1), lastLand=innerWidth>innerHeight; const HOMEFLIP=()=>{ const l=innerWidth>innerHeight; if(l!==lastLand){ lastLand=l; PSC=l?0.85:1; return true; } return false; }; const anchors={};
+  let MODE="home", paused=false, BUILDINGS=[], PSC=(innerWidth>innerHeight?0.7:1), lastLand=innerWidth>innerHeight; const HOMEFLIP=()=>{ const l=innerWidth>innerHeight; if(l!==lastLand){ lastLand=l; PSC=l?0.7:1; return true; } return false; }; const anchors={};
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const BAYER=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]].map(r=>r.map(v=>(v+0.5)/16));
   let W,H,P,G,bg,near,smoke=[],t=0,stars=[],clouds=[],embers=[],tufts=[],birds=null,windows=[],hill,kx,ky;
@@ -1419,8 +1423,12 @@ let paintMusic=null;
     /* ---- home screen: one building per tracker, in front of the citadel ---- */
     for(const k in anchors) delete anchors[k];
     if(HOME){
-      const HF=Math.max(160,W/2-34), SX=i=>Math.round(118+(HF-118)*i/2);
-      const SL=[{dx:-72,dy:46},{dx:72,dy:46},{dx:-36,dy:24},{dx:36,dy:24},{dx:-SX(0),dy:30},{dx:-SX(1),dy:56},{dx:-SX(2),dy:30},{dx:SX(0),dy:30},{dx:SX(1),dy:56},{dx:SX(2),dy:30}];       // tower slots; new trackers take the next free one
+      /* the kingdom wraps around the king in an arc: centre buildings sit back, the outer ones come forward */
+      const SA=(()=>{ try{ const d=document.createElement("div"); d.style.cssText="position:fixed;left:0;top:0;visibility:hidden;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)"; document.body.appendChild(d); const cs=getComputedStyle(d), r=[parseFloat(cs.paddingLeft)||0,parseFloat(cs.paddingRight)||0]; d.remove(); return r; }catch(e){ return [0,0]; } })();
+      const WIDE=W>=470, RX=Math.max(150,W/2-38-Math.max(SA[0],SA[1])/P-8);
+      const ARC={tf:-2,lib:-1,obs:-3,tre:-4,forge:-5,fuel:2,time:1,mer:3,emb:4,press:5};
+      const SLOLD=[{dx:-72,dy:46},{dx:72,dy:46},{dx:-36,dy:24},{dx:36,dy:24}];
+      const slotOf=bd=>{ if(WIDE&&ARC[bd.id]!=null){ const k=ARC[bd.id], u=(Math.abs(k)-0.5)/4.5; return {dx:Math.sign(k)*Math.round(RX*u),dy:Math.round(22+38*u*u)}; } return SLOLD[bd.slot%4]; };
       const WOOD="#4a3020";
       const barrel=(bx,bby)=>{ for(let y=0;y<6;y++){ const hw=(y===0||y===5)?2:3; for(let x=-hw;x<=hw;x++) px(b,bx+x,bby-6+y,(y===1||y===4)?"#2a1a0e":(x<0?"#8a5a2b":"#5a3a1c")); } };
       const door=(cxd,by,wood)=>{ for(let y=by-9;y<by;y++) for(let x=cxd-4;x<=cxd+4;x++){ const arch=(y===by-9&&Math.abs(x-cxd)>=3)||(y===by-8&&Math.abs(x-cxd)>=4); if(!arch) px(b,x,y, wood?(x===cxd?"#2a1a10":(x<cxd?"#6e4a2b":"#5a3c22")):"#241420"); }
@@ -1582,8 +1590,8 @@ let paintMusic=null;
         if(tier>=7){ for(const sx of [-1,1]){ const bx=cx+sx*(pw()+16); for(let y=0;y<13;y++) px(b,bx,by+9-y,WOOD);
           for(let y=0;y<6;y++) for(let x=1;x<=3;x++) px(b,bx+sx*x,by-3+y,y>3&&x===3?"#8a1a1a":"#c62e2e"); px(b,bx,by-4,"#e0b030"); } }
       };
-      (BUILDINGS||[]).slice().sort((a,b2)=>SL[a.slot%SL.length].dy-SL[b2.slot%SL.length].dy).forEach((bd,i)=>{
-        const s=SL[bd.slot%SL.length], cxb=Math.max(26,Math.min(W-26,kc+s.dx)), by=kb+s.dy;
+      (BUILDINGS||[]).slice().sort((a,b2)=>slotOf(a).dy-slotOf(b2).dy).forEach((bd,i)=>{
+        const s=slotOf(bd), cxb=Math.max(26,Math.min(W-26,kc+s.dx)), by=kb+s.dy;
         if(bd.kind==="bag") return;
         if(bd.slot>=4 && W<470) return;                         // the side lawns only exist on a wide (sideways) screen
         const K2={armory,hall,library,observatory,treasury,forge,merchants,embassy,press,clocktower};
@@ -1611,17 +1619,34 @@ let paintMusic=null;
     blobTree(b,4,G-2,Math.round(W*0.07),601); blobTree(b,Math.round(W*0.08),G+4,Math.round(W*0.05),602);
     // flowers through near field
     for(let y=G-8;y<H;y++) for(let i=0;i<W;i++){ if(y<hill[i]) continue; const q=r(); if(q<0.006) px(b,i,y,"#c8343a"); else if(q<0.008) px(b,i,y,"#efe6dc"); else if(q<0.06) px(b,i,y,q<0.03?"#5f6c2c":"#7a8436"); }
-    /* the knight's pack, set down right in front of the bush */
+    /* the knight's pack: a proper rucksack set down on a clean patch of grass in front of the bush */
     if(HOME){
-      const bx=Math.round(W*0.075), bb=Math.min(H-6,G+27), C={K:"#24160a",B:"#8a5a2b",L:"#b98146",D:"#5a3a1c",G:"#e8c040",g:"#9a7a18",T:"#d8c07c",U:"#a88c4a",R:"#c62e2e",P:"#f0e0b0",p:"#cdb98a",S:"#3a2616"};
-      const spr=(rows,x0,y0)=>rows.forEach((r,y)=>{ for(let x=0;x<r.length;x++){ const c=r[x]; if(c!==".") px(b,x0+x,y0+y,C[c]); } });
-      for(let x=-12;x<=12;x++){ px(b,bx+x,bb+1,"#3f4c22"); if(Math.abs(x)<10) px(b,bx+x,bb+2,"#4a5a28"); }
-      spr(["..KKKKKKKKKKKKKKKK..",".KTTTTTTTTTTTTTTTTK.",".KTUUUUUUUUUUUUUUTK.","..KKKKKKKKKKKKKKKK.."],bx-10,bb-21);          // bedroll strapped on top
-      px(b,bx-5,bb-20,C.R); px(b,bx-5,bb-19,C.R); px(b,bx+4,bb-20,C.R); px(b,bx+4,bb-19,C.R);
-      spr(["......KKKKKKKK......","....KKLLLLLLLLKK....","...KLLBBBBBBBBBDK...","..KLBBBBBBBBBBBDDK..","..KLBBBBBGGBBBBBDK..","..KLBBBBBGgBBBBBDK..","..KLDDDDDDDDDDDDDK..","..KBBBBBBBBBBBBBDK..",".KKBBLLLLLLLLBBBDKK.",".KLBBLBBBBBBLBBBDDK.",".KLBBLBGGBBBLBBBDDK.",".KLBBLBBBBBBLBBBDDK.",".KLBBLLLLLLLLBBBDDK.",".KBBBBBBBBBBBBBBDDK.",".KBBBBBBBBBBBBBBDDK.",".KDDDDDDDDDDDDDDDDK.","..KKKKKKKKKKKKKKKK.."],bx-10,bb-17);
-      for(let y=0;y<8;y++){ px(b,bx-11,bb-14+y,C.S); px(b,bx+10,bb-14+y,C.S); }                                                  // side straps
-      spr(["KKK","KPK","KRK","KPK","KPK","KKK"],bx+11,bb-14);                                                                    // map tube strapped to the side
-      anchors.bag={x:bx,y:bb,w:26,h:22};
+      const bx=Math.round(W*0.085), bb=Math.min(H-8,G+4+Math.round(W*0.05*0.9)+26);
+      const K="#1f1208", GOLD="#e8c040", x0=bx-12, y0=bb-28;
+      const R=(x,y,w,h,c)=>{ for(let j=0;j<h;j++) for(let i=0;i<w;i++) px(b,x0+x+i,y0+y+j,c); };
+      const RR=(x,y,w,h,c)=>{ for(let j=0;j<h;j++) for(let i=0;i<w;i++){ if((j===0||j===h-1)&&(i===0||i===w-1)) continue; px(b,x0+x+i,y0+y+j,c); } };
+      // clean patch of grass so nothing from the meadow shows through or behind the pack
+      const GR=["#8e963e","#7a8638","#6c7a34"];
+      for(let j=-8;j<=7;j++) for(let i=-22;i<=22;i++){ const d=(i*i)/(22*22)+(j*j)/(7.5*7.5); if(d<=1) px(b,bx+i,bb-1+j+4,(d>0.8||BAYER[(bb+j)&3][(bx+i)&3]<0.25)?GR[2]:(BAYER[(bb+j)&3][(bx+i)&3]<0.55?GR[1]:GR[0])); }
+      for(let i=-13;i<=13;i++){ px(b,bx+i,bb+1,"#3f4c22"); if(Math.abs(i)<12) px(b,bx+i,bb+2,"#4a5a28"); }            // ground shadow
+      // bedroll strapped on top
+      RR(1,0,23,8,K); RR(2,1,21,6,"#d8c690"); R(2,4,21,3,"#a88f56"); R(2,1,21,1,"#ece0b4");
+      R(2,1,3,6,"#9a8450"); R(3,2,1,4,"#7a6638"); R(20,1,3,6,"#e6d8a4"); R(21,2,1,4,"#b4a068");
+      for(const sx of [8,16]){ R(sx,0,2,8,K); R(sx+0,1,2,6,"#8a2a22"); R(sx,1,1,6,"#b43a30"); }
+      // main body
+      RR(1,7,24,21,K); RR(2,8,22,19,"#7a5230"); R(3,9,3,17,"#a47440"); R(4,9,1,17,"#b88450"); R(20,9,4,17,"#4e3219"); R(18,9,2,17,"#5f3d22");
+      for(let j=10;j<26;j+=2){ px(b,x0+6,y0+j,"#8e6238"); px(b,x0+17,y0+j,"#6a4528"); }
+      // top flap with buckles
+      RR(2,7,22,10,K); RR(3,8,20,8,"#5f3d22"); R(4,8,18,1,"#86592f"); R(4,15,18,1,"#2e1c0e");
+      for(const sx of [8,16]){ R(sx,15,3,9,K); R(sx+1,15,1,9,"#3a2616"); R(sx,20,3,3,GOLD); R(sx+1,21,1,1,"#8a6a14"); R(sx,20,3,1,"#fff0a0"); }
+      // front pocket with zip
+      RR(5,19,16,8,K); R(6,20,14,6,"#8a5e36"); R(6,20,14,1,"#3c2614"); R(7,22,12,1,"#6a4528"); px(b,x0+13,y0+21,GOLD); px(b,x0+13,y0+22,GOLD);
+      // side pockets
+      RR(-1,17,5,10,K); R(0,18,3,8,"#6a4528"); R(0,18,1,8,"#8e6238"); R(0,21,3,1,"#3c2614");
+      RR(22,17,5,10,K); R(23,18,3,8,"#4e3219"); R(25,18,1,8,"#3a2616"); R(23,21,3,1,"#2e1c0e");
+      // tin cup hanging off the left, and a little rope
+      R(-4,24,4,4,K); R(-3,25,2,2,"#aab0bc"); px(b,x0-3,y0+25,"#e6eaf2"); px(b,x0-2,y0+23,"#6a4528"); px(b,x0-1,y0+22,"#6a4528");
+      anchors.bag={x:bx,y:bb,w:30,h:30};
     }
     
     // dynamic bits
@@ -2437,7 +2462,7 @@ function fart(a,dest,t,size=1){
 }
 let lastSnd=-1;
 function playGas(cal){
-  if(!soundOn) return; const a=getAC(); if(!a) return;
+  return; const a=getAC(); if(!a) return;
   const size=Math.max(.4,Math.min(3,(Math.max(cal||0,30))/300));
   let i; do{ i=Math.floor(Math.random()*8) }while(i===lastSnd); lastSnd=i;
   try{
