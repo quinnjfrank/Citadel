@@ -397,6 +397,16 @@ html,body{background:#10193b}
   #home .music-btn{right:max(25px,env(safe-area-inset-right));top:max(25px,calc(env(safe-area-inset-top) + 10px))}
 }
 
+/* signs float above their buildings with a little arrow pointing down at them */
+.sign,.sign.back{width:auto;min-width:62px;padding:4px 8px 3px;animation:sbob 2.2s ease-in-out infinite;animation-delay:var(--d,0s)}
+.sign .sn{font-size:6px;white-space:nowrap}
+.sign .ss,.sign.back .ss{font-size:14px;margin-top:2px}
+.sign::before{top:100%;bottom:auto;height:calc(var(--bh,60px) + 12px)}
+.sign::after{content:"";position:absolute;top:100%;left:calc(50% + var(--hx,0px));margin-top:2px;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid #8a5a2b;transform:translateX(-50%);filter:drop-shadow(0 2px 0 var(--edge)) drop-shadow(1px 0 0 var(--edge)) drop-shadow(-1px 0 0 var(--edge))}
+.sign:active{animation-play-state:paused}
+@keyframes sbob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-4px)}}
+@media (prefers-reduced-motion:reduce){.sign{animation:none}}
+
 </style>
 </head>
 <body>
@@ -2754,7 +2764,7 @@ const Home=(function(){
     TRACKERS.forEach(t=>{
       const a=Scene.anchors[t.id], el=$("sign-"+t.id); if(!a||!el) return;
       const half=(el.offsetWidth||124)/2+6, px=Math.max(half,Math.min(innerWidth-half,a.x/W*innerWidth));
-      el.style.left=px+"px"; el.style.top=((a.y+(t.slot>=2?3:12))/H*100)+"%"; el.classList.toggle("back",t.slot>=2);
+      const k=innerHeight/H; el.style.left=px+"px"; el.style.top=Math.max(6,Math.round((a.y-a.h)*k-el.offsetHeight-16))+"px"; el.style.setProperty("--d",(-(TRACKERS.indexOf(t)*0.7))+"s");
       el.style.setProperty("--hx",(a.x/W*innerWidth-px)+"px");
       el.style.setProperty("--bw",(a.w*P)+"px"); el.style.setProperty("--bh",(a.h*P)+"px");
     });
