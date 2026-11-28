@@ -1461,7 +1461,7 @@ let paintMusic=null;
       const WIDE=W>=470, RX=Math.max(150,W/2-38-Math.max(SA[0],SA[1])/P-8);
       const ARC={tf:-2,lib:-1,tre:-3,forge:-4,fuel:2,time:1,mer:3,emb:4,press:5};
       const SLOLD=[{dx:-72,dy:46},{dx:72,dy:46},{dx:-36,dy:24},{dx:36,dy:24}];
-      const ZZ={forge:[.115,10],tre:[.25,48],tf:[.34,20],lib:[.42,48],time:[.58,22],fuel:[.67,48],mer:[.77,22],emb:[.86,48],press:[.945,22]};
+      const ZZ={forge:[.115,17],tre:[.229,50],tf:[.34,20],lib:[.42,48],time:[.58,22],fuel:[.67,48],mer:[.77,22],emb:[.86,48],press:[.945,22]};
       const slotOf=bd=>{ if(WIDE&&ZZ[bd.id]) return {dx:Math.round(W*ZZ[bd.id][0]-kc),dy:ZZ[bd.id][1]}; return SLOLD[bd.slot%4]; };
       const WOOD="#4a3020";
       const barrel=(bx,bby)=>{ for(let y=0;y<6;y++){ const hw=(y===0||y===5)?2:3; for(let x=-hw;x<=hw;x++) px(b,bx+x,bby-6+y,(y===1||y===4)?"#2a1a0e":(x<0?"#8a5a2b":"#5a3a1c")); } };
