@@ -407,6 +407,15 @@ html,body{background:#10193b}
 @keyframes sbob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-4px)}}
 @media (prefers-reduced-motion:reduce){.sign{animation:none}}
 
+/* placeholder screen for buildings that are set but not yet built out */
+#stub{background:transparent;--tx:#2b1d10}
+#stub .wrap{max-width:520px;margin:0 auto;padding:14px 14px 90px;font-family:"Space Grotesk",system-ui,sans-serif;color:var(--tx)}
+#stub .lback{font:500 13px "Space Grotesk",system-ui,sans-serif;padding:8px 12px;cursor:pointer;background:#f4e7c6;border:2px solid #4a3520;box-shadow:2px 2px 0 #1d150c;color:#2b1d10}
+#stub .lbanner{margin:10px 2px 0;padding:10px 12px;text-align:center;font-family:"Press Start 2P",monospace;font-size:11px;line-height:1.5;color:#f3e3ff;background:linear-gradient(180deg,#4b3a7a,#33275a);border:2px solid #1d150c;text-shadow:2px 2px 0 #1a1230;box-shadow:3px 3px 0 2px #1d150c}
+#stub .stubbox{margin:14px 2px 0;padding:16px;background:#f4e7c6;border:2px solid #4a3520;box-shadow:3px 3px 0 2px #1d150c;font-size:17px;line-height:1.35}
+#stub .stubbox p{margin:0 0 10px} #stub .soon{color:#7a6446}
+#stub .stublink{display:inline-block;margin-top:4px;padding:10px 14px;background:#2f6f8a;color:#fff;text-decoration:none;border:2px solid #1d150c;box-shadow:2px 2px 0 #1d150c;font-family:"Press Start 2P",monospace;font-size:9px}
+
 </style>
 </head>
 <body>
@@ -525,7 +534,7 @@ html,body{background:#10193b}
 <div class="fToast" id="fToast"></div>
 </div>
 <div id="lib" class="screen"><div class="wrap"><button class="lback" data-back>&larr; Castle</button><div class="lbanner">GRAND LIBRARY</div><div id="lbody"></div></div></div>
-<div class="lsheet" id="lsheet"><div class="lbox" id="lbox"></div></div>
+<div class="lsheet" id="lsheet"><div class="lbox" id="lbox"></div></div><div id="stub" class="screen"><div class="wrap"><button class="lback" data-back>&larr; Castle</button><div class="lbanner" id="stubT"></div><div class="stubbox" id="stubB"></div></div></div>
 <div class="toast" id="toast"></div>
 <div id="lvlup"><div class="lv-box"><div class="lv-t">LEVEL UP!</div><div class="lv-n"></div><div class="lv-s">tap to continue</div></div></div>
 <script>
@@ -1406,7 +1415,7 @@ let paintMusic=null;
     /* ---- home screen: one building per tracker, in front of the citadel ---- */
     for(const k in anchors) delete anchors[k];
     if(HOME){
-      const SL=[{dx:-72,dy:46},{dx:72,dy:46},{dx:-36,dy:24},{dx:36,dy:24}];       // tower slots; new trackers take the next free one
+      const SL=[{dx:-72,dy:46},{dx:72,dy:46},{dx:-36,dy:24},{dx:36,dy:24},{dx:-118,dy:30},{dx:-166,dy:56},{dx:-212,dy:30},{dx:118,dy:30},{dx:168,dy:56},{dx:214,dy:30}];       // tower slots; new trackers take the next free one
       const WOOD="#4a3020";
       const barrel=(bx,bby)=>{ for(let y=0;y<6;y++){ const hw=(y===0||y===5)?2:3; for(let x=-hw;x<=hw;x++) px(b,bx+x,bby-6+y,(y===1||y===4)?"#2a1a0e":(x<0?"#8a5a2b":"#5a3a1c")); } };
       const door=(cxd,by,wood)=>{ for(let y=by-9;y<by;y++) for(let x=cxd-4;x<=cxd+4;x++){ const arch=(y===by-9&&Math.abs(x-cxd)>=3)||(y===by-8&&Math.abs(x-cxd)>=4); if(!arch) px(b,x,y, wood?(x===cxd?"#2a1a10":(x<cxd?"#6e4a2b":"#5a3c22")):"#241420"); }
@@ -1469,6 +1478,80 @@ let paintMusic=null;
       };
       const spire=(cxT,by,i)=>{ tower(cxT,by,12,30,14,i%2===0,3); anchors.__last={x:cxT,y:by,w:14,h:46}; };
     
+    
+      /* ---- the rest of the kingdom: set in place, their jobs come later ---- */
+      const GOLD="#e0b030", GOLD_L="#ffe27a", GOLD_D="#8a6a14", INK="#2f6f8a";
+      const flag=(fx,fy,len,col)=>{ for(let y=0;y<len;y++) px(b,fx,fy-y,WOOD); for(let y=0;y<4;y++) for(let x=1;x<=5-(y>2?1:0);x++) px(b,fx+x,fy-len+y,y===3?"#1a4a60":col); px(b,fx,fy-len-1,GOLD); };
+      const observatory=(cx,by)=>{
+        const w=18,h=30,x0=cx-9; foundation(x0,w,by); blk(x0,by-h,w,h);
+        for(let j=0;j<=11;j++){ const hw=Math.round(Math.sqrt(144-j*j)*0.95), y=by-h-j; for(let x=-hw;x<=hw;x++){ const u=x/Math.max(1,hw); px(b,cx+x,y,u<-0.35?"#8fa8e4":(u<0.35?"#6684c4":"#3f5a96")); } px(b,cx-hw,y,"#2a3a68"); px(b,cx+hw,y,"#2a3a68"); }
+        for(let y=by-h-11;y<by-h-3;y++){ px(b,cx+1,y,"#ffe08a"); px(b,cx+2,y,"#fff3b0"); }                    // lit slit in the dome
+        for(let k=0;k<9;k++){ px(b,cx+3+k,by-h-8-k,"#c8c8d6"); px(b,cx+3+k,by-h-7-k,"#7a7a8e"); }          // telescope
+        px(b,cx+12,by-h-16,"#ffffff");
+        door(cx,by,true); for(const wy of [by-23,by-15]){ px(b,cx,wy,WIN); px(b,cx,wy+1,WIN); windows.push([cx,wy]); }
+        for(const [sx,sy] of [[-6,by-26],[5,by-20],[-5,by-12]]) px(b,cx+sx,sy,"#fff3b0");
+        anchors.__last={x:cx,y:by,w:30,h:h+12};
+      };
+      const treasury=(cx,by)=>{
+        const w=38,h=18,x0=cx-19; foundation(x0,w,by); blk(x0,by-h,w,h);
+        for(let j=0;j<10;j++){ const hw=Math.round((j/10)*22); for(let x=-hw;x<=hw;x++) px(b,cx+x,by-h-10+j,x<-hw*0.2?GOLD_L:(x<hw*0.5?GOLD:GOLD_D)); }
+        for(const dx of [-15,-8,8,15]){ for(let y=by-h+2;y<by;y++){ px(b,cx+dx-1,y,LIT); px(b,cx+dx,y,MID); px(b,cx+dx+1,y,SHD); } }
+        for(let y=by-11;y<by;y++) for(let x=cx-5;x<=cx+5;x++){ const e=(y===by-11||x===cx-5||x===cx+5); px(b,x,y,e?GOLD_D:((x+y)%5===0?GOLD_L:GOLD)); }
+        for(let y=-2;y<=2;y++) for(let x=-2;x<=2;x++) if(x*x+y*y<=4) px(b,cx+x,by-6+y,(x===0||y===0)?GOLD_D:"#5a4210");
+        for(const [dx,dy] of [[22,1],[24,2],[26,1],[23,3],[25,4],[27,3],[24,5]]){ px(b,cx+dx,by-dy,GOLD); px(b,cx+dx,by-dy-1,GOLD_L); }      // coin heaps
+        anchors.__last={x:cx,y:by,w:46,h:h+12};
+      };
+      const forge=(cx,by)=>{
+        const w=34,h=16,x0=cx-17; foundation(x0,w,by);
+        for(let y=by-h;y<by;y++) for(let x=x0;x<x0+w;x++) px(b,x,y,((x-x0)%4===0)?"#4a3020":(x<x0+3?"#8a5e36":"#6e4a2b"));
+        roof(cx,by-h-12,Math.ceil(w/2)+3,12,true);
+        for(let y=by-h-18;y<by-h-4;y++) for(let x=cx-12;x<cx-8;x++) px(b,x,y,x<cx-11?MID:(x<cx-9?SHD:DRK)); smokeSrc.push([cx-10,by-h-19]);
+        // cog on the gable
+        for(let a=0;a<8;a++){ const ang=a*Math.PI/4; px(b,cx+Math.round(Math.cos(ang)*4),by-h-6+Math.round(Math.sin(ang)*4),"#a8a8b6"); }
+        for(let y=-2;y<=2;y++) for(let x=-2;x<=2;x++) if(x*x+y*y<=5) px(b,cx+x,by-h-6+y,(x===0&&y===0)?"#2a2a38":"#8a8a9a");
+        door(cx,by,true); for(let y=by-7;y<by;y++) for(let x=cx-3;x<=cx+3;x++) if(y>by-8) px(b,x,y,(x+y)%3===0?"#ffb040":"#e8702a"); windows.push([cx,by-4]);
+        for(let k=0;k<3;k++) for(let x=0;x<8;x++) px(b,cx+21+x,by-1-k*2,(x%7===0)?"#c9a06a":"#7a5230"), px(b,cx+21+x,by-2-k*2,"#5a3a1c");   // log stack
+        barrel(cx-23,by);
+        anchors.__last={x:cx,y:by,w:42,h:h+12};
+      };
+      const merchants=(cx,by)=>{
+        const goods=[["#c62e2e","#e8702a","#f0d040"],["#2f6f8a","#e85a8a","#f5f5ff"],["#3f7a38","#d19a22","#b42a33"]];
+        [-14,0,14].forEach((dx,i)=>{ const sx=cx+dx, top=by-(i===1?17:14);
+          for(let y=top+4;y<by;y++){ px(b,sx-5,y,WOOD); px(b,sx+5,y,WOOD); }
+          for(let j=0;j<5;j++) for(let x=-6;x<=6;x++) px(b,sx+x,top+j,(((x+6)>>1)+j)%2?"#c62e2e":"#f4ecd8");
+          for(let x=-6;x<=6;x+=2) px(b,sx+x,top+5,(x/2)%2?"#c62e2e":"#f4ecd8");
+          for(let x=-4;x<=4;x++){ px(b,sx+x,by-4,"#8a5a2b"); px(b,sx+x,by-3,"#5a3a1c"); }
+          goods[i].forEach((c,k)=>{ px(b,sx-3+k*3,by-5,c); px(b,sx-2+k*3,by-5,c); px(b,sx-3+k*3,by-6,c); });
+        });
+        barrel(cx-24,by); for(let y=0;y<4;y++) for(let x=0;x<5;x++) px(b,cx+22+x,by-4+y,(y===0||x===0)?"#b98146":"#8a5a2b");        // crate
+        anchors.__last={x:cx,y:by,w:46,h:22};
+      };
+      const embassy=(cx,by)=>{
+        const w=26,h=20,x0=cx-13; foundation(x0,w,by); blk(x0,by-h,w,h); roof(cx,by-h-10,17,10,true);
+        for(const sx of [-1,1]){ tower(cx+sx*19,by,8,28,9,false,2); flag(cx+sx*19,by-37,9,"#2f6f8a"); }
+        door(cx,by,true); for(let y=-3;y<=3;y++) for(let x=-3;x<=3;x++) if(Math.abs(x)+Math.abs(y)<=4) px(b,cx+x,by-14+y,(x===0||y===0)?GOLD:INK);   // crest above the gate
+        for(const wx of [x0+3,x0+w-6]){ for(let y=by-14;y<by-8;y++) for(let x=wx;x<wx+3;x++) px(b,x,y,WIN); windows.push([wx+1,by-11]); }
+        anchors.__last={x:cx,y:by,w:50,h:50};
+      };
+      const press=(cx,by)=>{
+        const w=34,h=16,x0=cx-17; foundation(x0,w,by); blk(x0,by-h,w,h); roof(cx,by-h-12,Math.ceil(w/2)+3,12,true);
+        for(let y=by-h+2;y<by-h+10;y++) for(let x=cx-9;x<=cx+9;x++){ const e=(y===by-h+2||y===by-h+9||x===cx-9||x===cx+9); px(b,x,y,e?"#3a2616":"#f4ecd8"); }
+        for(let k=0;k<3;k++) for(let x=cx-7;x<=cx+7;x+=1) if(x%4!==0) px(b,x,by-h+4+k*2-(k?0:0),k===0?"#2b1d10":"#7a6446");
+        door(cx,by,true); for(const wx of [x0+4,x0+w-8]){ for(let y=by-9;y<by-4;y++) for(let x=wx;x<wx+4;x++) px(b,x,y,WIN); windows.push([wx+1,by-7]); }
+        for(let k=0;k<4;k++){ for(let x=0;x<8;x++){ px(b,cx+22+x,by-1-k*2,"#f4ecd8"); px(b,cx+22+x,by-2-k*2,k%2?"#cdb98a":"#e6dab6"); } }     // paper stack
+        px(b,cx-24,by-1,INK); px(b,cx-24,by-2,INK); px(b,cx-25,by-1,INK); px(b,cx-24,by-3,"#f4ecd8");                                    // ink pot + quill
+        anchors.__last={x:cx,y:by,w:46,h:h+14};
+      };
+      const clocktower=(cx,by)=>{
+        tower(cx,by,14,34,12,false,0);
+        for(let y=-5;y<=5;y++) for(let x=-5;x<=5;x++){ const d=x*x+y*y; if(d<=25) px(b,cx+x,by-26+y,d>18?DRK:"#f4ecd8"); }
+        for(let y=0;y>=-3;y--) px(b,cx,by-26+y,"#2a1a0e"); for(let x=0;x<=2;x++) px(b,cx+x,by-26,"#2a1a0e");
+        for(const [x,y] of [[0,-4],[4,0],[0,4],[-4,0]]) px(b,cx+x,by-26+y,"#8a1a1a");
+        door(cx,by,true); for(let y=by-14;y<by-10;y++){ px(b,cx-2,y,WIN); px(b,cx+2,y,WIN); } windows.push([cx,by-12]);
+        px(b,cx,by-34-12-1,GOLD); px(b,cx,by-34-12-2,GOLD);
+        anchors.__last={x:cx,y:by,w:20,h:34+14};
+      };
+    
       /* gradual upgrades: each tier adds one small thing around the building (tier 0 = bare grass) */
       const upgrades=(cx,by,tier,kind)=>{
         if(!tier) return;
@@ -1496,7 +1579,10 @@ let paintMusic=null;
       };
       (BUILDINGS||[]).slice().sort((a,b2)=>SL[a.slot%SL.length].dy-SL[b2.slot%SL.length].dy).forEach((bd,i)=>{
         const s=SL[bd.slot%SL.length], cxb=Math.max(26,Math.min(W-26,kc+s.dx)), by=kb+s.dy;
-        if(bd.kind==="armory") armory(cxb,by); else if(bd.kind==="hall") hall(cxb,by); else if(bd.kind==="library") library(cxb,by); else spire(cxb,by,i);
+        if(bd.kind==="bag") return;
+        if(bd.slot>=4 && W<470) return;                         // the side lawns only exist on a wide (sideways) screen
+        const K2={armory,hall,library,observatory,treasury,forge,merchants,embassy,press,clocktower};
+        if(K2[bd.kind]) K2[bd.kind](cxb,by); else spire(cxb,by,i);
         upgrades(cxb,by,bd.tier||0,bd.kind);
         anchors[bd.id]=anchors.__last; delete anchors.__last;
       });
@@ -1506,7 +1592,7 @@ let paintMusic=null;
     hill=[];
     for(let i=0;i<W;i++){
       const dx=(i-W*(HOME?0.5:0.3))/(W*0.32); const y=Math.round(G-5 + dx*dx*8 + Math.sin(i/7)*0.8); hill[i]=Math.min(y,H);
-      for(let yy=hill[i];yy<G+30;yy++){ if(yy<0) continue; const k=(yy-hill[i]); let col = k<1?"#b4b250":(k<3?"#8e963e":"#7a8638"); if(k>=3 && BAYER[yy&3][i&3]<0.25) col="#6c7a34"; px(b,i,yy,col); }
+      for(let yy=hill[i];yy<(HOME?H:G+30);yy++){ if(yy<0) continue; const k=(yy-hill[i]); let col = k<1?"#b4b250":(k<3?"#8e963e":"#7a8638"); if(k>=3 && BAYER[yy&3][i&3]<0.25) col="#6c7a34"; px(b,i,yy,col); }
     }
     snowPass(b,0,0,W,H,SNOWA,false,(X,Y)=>Y>=hill[X]);
     // big oak framing right edge
@@ -1520,6 +1606,22 @@ let paintMusic=null;
     blobTree(b,4,G-2,Math.round(W*0.07),601); blobTree(b,Math.round(W*0.08),G+4,Math.round(W*0.05),602);
     // flowers through near field
     for(let y=G-8;y<H;y++) for(let i=0;i<W;i++){ if(y<hill[i]) continue; const q=r(); if(q<0.006) px(b,i,y,"#c8343a"); else if(q<0.008) px(b,i,y,"#efe6dc"); else if(q<0.06) px(b,i,y,q<0.03?"#5f6c2c":"#7a8436"); }
+    /* the knight's pack, left by the bush: satchel, a rolled map, a bedroll */
+    if(HOME){
+      const bx=Math.round(W*0.15), bb=Math.min(H-6,G+42), C={K:"#2a1a0e",B:"#8a5a2b",L:"#b98146",D:"#5a3a1c",G:"#e0b030",P:"#f0e0b0",p:"#cdb98a",R:"#c62e2e",S:"#3a2616",T:"#b9a06a",U:"#8a7440",W:"#e8e0cc"};
+      const spr=(rows,x0,y0)=>rows.forEach((r,y)=>{ for(let x=0;x<r.length;x++){ const c=r[x]; if(c!==".") px(b,x0+x,y0+y,C[c]); } });
+      for(let x=-11;x<=11;x++){ px(b,bx+x,bb+1,"#4f5d2a"); if(Math.abs(x)<9) px(b,bx+x,bb+2,"#566632"); }
+      // bedroll lying behind
+      spr([".KKKKKKKK.","KTTTTTTTTK","KTUUUUUUTK","KTTTTTTTTK",".KKKKKKKK."],bx-17,bb-4);
+      // rolled map leaning on the bag
+      spr(["KKKKK","KPPpK","KPRRK","KPPpK","KPPpK","KPRRK","KPPpK","KKKKK"],bx+7,bb-9);
+      // satchel
+      spr(["...KKKKKKKK...","..KLLLLLLLLK..",".KLBBBBBBBBDK.","KLBBBBBBBBBBDK","KLBBBBGGBBBBDK","KLBBBBGGBBBBDK","KLDDDDDDDDDDDK","KBBBBBBBBBBBDK","KBBBBBBBBBBBDK","KDDDDDDDDDDDDK",".KKKKKKKKKKKK."],bx-7,bb-11);
+      for(let x=-5;x<=5;x++) px(b,bx+x,bb-6,"#3a2616");                      // flap seam
+      px(b,bx-6,bb-12,C.S); px(b,bx-5,bb-13,C.S); px(b,bx-3,bb-14,C.S); px(b,bx-1,bb-14,C.S); px(b,bx+1,bb-14,C.S); px(b,bx+3,bb-13,C.S); px(b,bx+5,bb-12,C.S);   // strap
+      anchors.bag={x:bx,y:bb,w:26,h:16};
+    }
+    
     // dynamic bits
     stars=[];
     clouds=[]; for(let i=0;i<3+CLB*2;i++) clouds.push(makeCloud(r()*W, Math.round(G*(0.05+r()*0.3)), Math.round(26+r()*34), 0.04+r()*0.06, i));
@@ -1527,9 +1629,9 @@ let paintMusic=null;
     kx=Math.round(W*(HOME?0.5:0.3)); ky=hill[kx]+1;
     // grass blades: sparse & short far away, thick & tall up close
     tufts=[];
-    for(let y=HZ+8;y<Math.min(H,G+60);y++){
+    for(let y=HZ+8;y<(HOME?H:Math.min(H,G+60));y++){
       const near=(y-HZ)/(G-HZ); const per=Math.round(W*(0.04+0.22*Math.min(1.3,near)));
-      for(let k=0;k<per;k++){ const x=Math.floor(r()*W); if(y<hill[x]) continue; if(Math.abs(x-kx)<5 && Math.abs(y-ky)<3) continue;
+      for(let k=0;k<per;k++){ const x=Math.floor(r()*W); if(y<hill[x]) continue; if(Math.abs(x-kx)<5 && Math.abs(y-ky)<3) continue; if(anchors.bag && Math.abs(x-anchors.bag.x)<17 && y>anchors.bag.y-16 && y<anchors.bag.y+5) continue;
         const h=Math.max(1,Math.round((1+r()*2.2)*Math.min(1.6,0.5+near))); const tone=r();
         tufts.push({x,y,h,tone,ph:r()*6.28,near:Math.min(1.4,near)}); }
     }
@@ -2732,14 +2834,22 @@ const TRACKERS=[
   {id:"tf",   name:"THE ARMORY",     slot:0, kind:"armory", screen:"tf",   stat:()=>TF.stat(),   enter:()=>TF.enter()},
   {id:"fuel", name:"THE GREAT HALL", slot:1, kind:"hall",   screen:"fuel", stat:()=>Fuel.stat(), enter:()=>Fuel.enter()},
   {id:"lib",  name:"GRAND LIBRARY",  slot:2, kind:"library",screen:"lib",  stat:()=>Lib.stat(),  enter:()=>Lib.enter()},
+  {id:"time", name:"QUINN'S TIMELINE",slot:3, kind:"clocktower",screen:"stub:time", stat:()=>"my story",  about:"Your life, in order. Big moments pulled from your notes, month by month.", link:{href:"https://docs.google.com/document/d/1uVrPRsAQzNNtX-NKGqYnM85U9snxRCO6RPBfLkUI2jk/edit",label:"Open Quinn's Timeline"}},
+  {id:"obs",  name:"THE OBSERVATORY", slot:4, kind:"observatory",screen:"stub:obs",  stat:()=>"goals",      about:"Long-term goals, places to go, and the ladder you climb toward them."},
+  {id:"tre",  name:"THE TREASURY",    slot:5, kind:"treasury",   screen:"stub:tre",  stat:()=>"money",      about:"Money in, money out, and what you are building toward."},
+  {id:"forge",name:"THE FORGE",       slot:6, kind:"forge",      screen:"stub:forge",stat:()=>"build",      about:"Where you make things: projects, products, the app."},
+  {id:"mer",  name:"MERCHANT DISTRICT",slot:7,kind:"merchants",  screen:"stub:mer",  stat:()=>"sell",       about:"Selling: the vendor table, Marketplace, the clothing brand."},
+  {id:"emb",  name:"THE EMBASSY",     slot:8, kind:"embassy",    screen:"stub:emb",  stat:()=>"people",     about:"Relationships and outreach: who to reach, and when."},
+  {id:"press",name:"THE PRESS",       slot:9, kind:"press",      screen:"stub:press",stat:()=>"publish",    about:"Content and publishing: videos, posts, writing."},
+  {id:"bag",  name:"THE PACK",        slot:10,kind:"bag",        screen:"stub:bag",  stat:()=>"map & gear", about:"The knight's gear. A map and more will live here."},
 ];
 
 const Router=(function(){
   let cur="home";
   function go(name){
-    cur=name;
-    document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===name));
-    const el=document.getElementById(name); if(el) el.scrollTop=0;
+    cur=name; let sid=name; if(name.indexOf("stub:")===0){ sid="stub"; Home.stub(name); }
+    document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===sid));
+    const el=document.getElementById(sid); if(el) el.scrollTop=0;
     Scene.resume(); Scene.setMode(name==="home"?"home":"tf");           // the castle stays visible behind every screen
     const t=TRACKERS.find(x=>x.screen===name); if(t&&t.enter) t.enter();
     if(name==="home") Home.refresh();
@@ -2762,13 +2872,17 @@ const Home=(function(){
   function layout(){
     const W=Scene.W, H=Scene.H, P=Scene.P; if(!W||!H) return;
     TRACKERS.forEach(t=>{
-      const a=Scene.anchors[t.id], el=$("sign-"+t.id); if(!a||!el) return;
+      const a=Scene.anchors[t.id], el=$("sign-"+t.id); if(!el) return; el.style.display=a?"":"none"; if(!a) return;
       const half=(el.offsetWidth||124)/2+6, px=Math.max(half,Math.min(innerWidth-half,a.x/W*innerWidth));
       const k=innerHeight/H; el.style.left=px+"px"; el.style.top=Math.max(6,Math.round((a.y-a.h)*k-el.offsetHeight-16))+"px"; el.style.setProperty("--d",(-(TRACKERS.indexOf(t)*0.7))+"s");
       el.style.setProperty("--hx",(a.x/W*innerWidth-px)+"px");
       el.style.setProperty("--bw",(a.w*P)+"px"); el.style.setProperty("--bh",(a.h*P)+"px");
     });
     const pl=$("plaque"); pl.style.left=(Scene.kx/W*100)+"%"; pl.style.top=((Scene.ky+3)/H*100)+"%";
+    { const sg0=[...document.querySelectorAll("#home .sign")].filter(e=>e.style.display!=="none").sort((p,q)=>p.getBoundingClientRect().left-q.getBoundingClientRect().left), placed=[];
+      sg0.forEach(e=>{ let r=e.getBoundingClientRect(), top=parseFloat(e.style.top)||r.top, moved=true, n=0;
+        while(moved&&n++<8){ moved=false; for(const q of placed){ if(r.left<q.r&&r.right>q.l&&top<q.b+4&&top+r.height>q.t-4){ top=q.t-r.height-6; moved=true; } } }
+        e.style.top=Math.max(4,top)+"px"; placed.push({l:r.left,r:r.right,t:Math.max(4,top),b:Math.max(4,top)+r.height}); }); }
     { const sg=[...document.querySelectorAll("#home .sign")].filter(e=>e.getBoundingClientRect().width); pl.style.top=((Scene.ky+3)/H*100)+"%";
       const pr=pl.getBoundingClientRect(); let sb=0; sg.forEach(e=>{ const r=e.getBoundingClientRect(); if(r.right>pr.left&&r.left<pr.right&&r.bottom>pr.top&&r.top<pr.bottom) sb=Math.max(sb,r.bottom); });
       if(sb) pl.style.top=(sb+8)+"px"; }
@@ -2889,7 +3003,9 @@ const Home=(function(){
     setInterval(()=>{ K.touch(); },60000);
     layout(); refresh();
   }
-  return {init,refresh,layout,tiers:tiersNow};
+  function stub(name){ const t=TRACKERS.find(x=>x.screen===name); if(!t) return; $("stubT").textContent=t.name;
+    $("stubB").innerHTML='<p>'+escH(t.about||"")+'</p><p class="soon">The building is built and standing. What happens inside comes next.</p>'+(t.link?'<a class="stublink" target="_blank" rel="noopener" href="'+escH(t.link.href)+'">'+escH(t.link.label)+'</a>':""); }
+  return {init,refresh,layout,tiers:tiersNow,stub};
 })();
 
 /* ================= boot ================= */
