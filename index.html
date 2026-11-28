@@ -1129,7 +1129,7 @@ let paintMusic=null;
 // ---------- 8-bit animated scene (original art, drawn in code) ----------
 (function(){
   const cv=document.getElementById("scene"), cx=cv.getContext("2d");
-  let MODE="home", paused=false, BUILDINGS=[], PSC=(innerWidth>innerHeight?0.7:1), lastLand=innerWidth>innerHeight; const HOMEFLIP=()=>{ const l=innerWidth>innerHeight; if(l!==lastLand){ lastLand=l; PSC=l?0.7:1; return true; } return false; }; const anchors={};
+  let MODE="home", paused=false, BUILDINGS=[], PSC=(innerWidth>innerHeight?0.62:1), lastLand=innerWidth>innerHeight; const HOMEFLIP=()=>{ const l=innerWidth>innerHeight; if(l!==lastLand){ lastLand=l; PSC=l?0.62:1; return true; } return false; }; const anchors={};
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const BAYER=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]].map(r=>r.map(v=>(v+0.5)/16));
   let W,H,P,G,bg,near,smoke=[],t=0,stars=[],clouds=[],embers=[],tufts=[],birds=null,windows=[],hill,kx,ky;
@@ -1426,9 +1426,9 @@ let paintMusic=null;
       /* the kingdom wraps around the king in an arc: centre buildings sit back, the outer ones come forward */
       const SA=(()=>{ try{ const d=document.createElement("div"); d.style.cssText="position:fixed;left:0;top:0;visibility:hidden;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)"; document.body.appendChild(d); const cs=getComputedStyle(d), r=[parseFloat(cs.paddingLeft)||0,parseFloat(cs.paddingRight)||0]; d.remove(); return r; }catch(e){ return [0,0]; } })();
       const WIDE=W>=470, RX=Math.max(150,W/2-38-Math.max(SA[0],SA[1])/P-8);
-      const ARC={tf:-2,lib:-1,obs:-3,tre:-4,forge:-5,fuel:2,time:1,mer:3,emb:4,press:5};
+      const ARC={tf:-2,lib:-1,tre:-3,forge:-4,fuel:2,time:1,mer:3,emb:4,press:5};
       const SLOLD=[{dx:-72,dy:46},{dx:72,dy:46},{dx:-36,dy:24},{dx:36,dy:24}];
-      const slotOf=bd=>{ if(WIDE&&ARC[bd.id]!=null){ const k=ARC[bd.id], u=(Math.abs(k)-0.5)/4.5; return {dx:Math.sign(k)*Math.round(RX*u),dy:Math.round(22+38*u*u)}; } return SLOLD[bd.slot%4]; };
+      const slotOf=bd=>{ if(WIDE&&ARC[bd.id]!=null){ const k=ARC[bd.id], u=Math.abs(k)/4; return {dx:Math.sign(k)*Math.round(RX*u),dy:Math.round(22+38*u*u)}; } return SLOLD[bd.slot%4]; };
       const WOOD="#4a3020";
       const barrel=(bx,bby)=>{ for(let y=0;y<6;y++){ const hw=(y===0||y===5)?2:3; for(let x=-hw;x<=hw;x++) px(b,bx+x,bby-6+y,(y===1||y===4)?"#2a1a0e":(x<0?"#8a5a2b":"#5a3a1c")); } };
       const door=(cxd,by,wood)=>{ for(let y=by-9;y<by;y++) for(let x=cxd-4;x<=cxd+4;x++){ const arch=(y===by-9&&Math.abs(x-cxd)>=3)||(y===by-8&&Math.abs(x-cxd)>=4); if(!arch) px(b,x,y, wood?(x===cxd?"#2a1a10":(x<cxd?"#6e4a2b":"#5a3c22")):"#241420"); }
@@ -1621,32 +1621,36 @@ let paintMusic=null;
     for(let y=G-8;y<H;y++) for(let i=0;i<W;i++){ if(y<hill[i]) continue; const q=r(); if(q<0.006) px(b,i,y,"#c8343a"); else if(q<0.008) px(b,i,y,"#efe6dc"); else if(q<0.06) px(b,i,y,q<0.03?"#5f6c2c":"#7a8436"); }
     /* the knight's pack: a proper rucksack set down on a clean patch of grass in front of the bush */
     if(HOME){
-      const bx=Math.round(W*0.085), bb=Math.min(H-8,G+4+Math.round(W*0.05*0.9)+26);
-      const K="#1f1208", GOLD="#e8c040", x0=bx-12, y0=bb-28;
-      const R=(x,y,w,h,c)=>{ for(let j=0;j<h;j++) for(let i=0;i<w;i++) px(b,x0+x+i,y0+y+j,c); };
-      const RR=(x,y,w,h,c)=>{ for(let j=0;j<h;j++) for(let i=0;i<w;i++){ if((j===0||j===h-1)&&(i===0||i===w-1)) continue; px(b,x0+x+i,y0+y+j,c); } };
+      const bx=Math.round(W*0.085), bb=Math.min(H-8,G+4+Math.round(W*0.05*0.9)+22);
+      const K="#1f1208", GOLD="#e8c040", S=2, x0=bx-12*S, y0=bb-28*S;
+      const R=(x,y,w,h,c)=>{ for(let j=0;j<h*S;j++) for(let i=0;i<w*S;i++) px(b,x0+x*S+i,y0+y*S+j,c); };
+      const RR=(x,y,w,h,c)=>{ for(let j=0;j<h;j++) for(let i=0;i<w;i++){ if((j===0||j===h-1)&&(i===0||i===w-1)) continue; R(x+i,y+j,1,1,c); } };
       // clean patch of grass so nothing from the meadow shows through or behind the pack
       const GR=["#8e963e","#7a8638","#6c7a34"];
-      for(let j=-8;j<=7;j++) for(let i=-22;i<=22;i++){ const d=(i*i)/(22*22)+(j*j)/(7.5*7.5); if(d<=1) px(b,bx+i,bb-1+j+4,(d>0.8||BAYER[(bb+j)&3][(bx+i)&3]<0.25)?GR[2]:(BAYER[(bb+j)&3][(bx+i)&3]<0.55?GR[1]:GR[0])); }
-      for(let i=-13;i<=13;i++){ px(b,bx+i,bb+1,"#3f4c22"); if(Math.abs(i)<12) px(b,bx+i,bb+2,"#4a5a28"); }            // ground shadow
+      for(let j=-8*S;j<=7*S;j++) for(let i=-22*S;i<=22*S;i++){ const d=(i*i)/(22*S*22*S)+(j*j)/(7.5*S*7.5*S); if(d<=0.85) px(b,bx+i,bb-1+j+4,BAYER[(bb+j)&3][(bx+i)&3]<0.4?GR[1]:GR[0]); }
+      for(let i=-13*S;i<=13*S;i++){ px(b,bx+i,bb+1,"#3f4c22"); if(Math.abs(i)<12*S) px(b,bx+i,bb+2,"#4a5a28"); }            // ground shadow
       // bedroll strapped on top
       RR(1,0,23,8,K); RR(2,1,21,6,"#d8c690"); R(2,4,21,3,"#a88f56"); R(2,1,21,1,"#ece0b4");
       R(2,1,3,6,"#9a8450"); R(3,2,1,4,"#7a6638"); R(20,1,3,6,"#e6d8a4"); R(21,2,1,4,"#b4a068");
       for(const sx of [8,16]){ R(sx,0,2,8,K); R(sx+0,1,2,6,"#8a2a22"); R(sx,1,1,6,"#b43a30"); }
       // main body
       RR(1,7,24,21,K); RR(2,8,22,19,"#7a5230"); R(3,9,3,17,"#a47440"); R(4,9,1,17,"#b88450"); R(20,9,4,17,"#4e3219"); R(18,9,2,17,"#5f3d22");
-      for(let j=10;j<26;j+=2){ px(b,x0+6,y0+j,"#8e6238"); px(b,x0+17,y0+j,"#6a4528"); }
+      for(let j=10;j<26;j+=2){ R(6,j,1,1,"#8e6238"); R(17,j,1,1,"#6a4528"); }
       // top flap with buckles
       RR(2,7,22,10,K); RR(3,8,20,8,"#5f3d22"); R(4,8,18,1,"#86592f"); R(4,15,18,1,"#2e1c0e");
       for(const sx of [8,16]){ R(sx,15,3,9,K); R(sx+1,15,1,9,"#3a2616"); R(sx,20,3,3,GOLD); R(sx+1,21,1,1,"#8a6a14"); R(sx,20,3,1,"#fff0a0"); }
       // front pocket with zip
-      RR(5,19,16,8,K); R(6,20,14,6,"#8a5e36"); R(6,20,14,1,"#3c2614"); R(7,22,12,1,"#6a4528"); px(b,x0+13,y0+21,GOLD); px(b,x0+13,y0+22,GOLD);
+      RR(5,19,16,8,K); R(6,20,14,6,"#8a5e36"); R(6,20,14,1,"#3c2614"); R(7,22,12,1,"#6a4528"); R(13,21,1,1,GOLD); R(13,22,1,1,GOLD);
       // side pockets
       RR(-1,17,5,10,K); R(0,18,3,8,"#6a4528"); R(0,18,1,8,"#8e6238"); R(0,21,3,1,"#3c2614");
       RR(22,17,5,10,K); R(23,18,3,8,"#4e3219"); R(25,18,1,8,"#3a2616"); R(23,21,3,1,"#2e1c0e");
       // tin cup hanging off the left, and a little rope
-      R(-4,24,4,4,K); R(-3,25,2,2,"#aab0bc"); px(b,x0-3,y0+25,"#e6eaf2"); px(b,x0-2,y0+23,"#6a4528"); px(b,x0-1,y0+22,"#6a4528");
-      anchors.bag={x:bx,y:bb,w:30,h:30};
+      R(-4,24,4,4,K); R(-3,25,2,2,"#aab0bc"); R(-3,25,1,1,"#e6eaf2"); R(-2,23,1,1,"#6a4528"); R(-1,22,1,1,"#6a4528");
+      // goals map poking out of the top: rolled parchment sheet with lines
+      R(5,-12,14,13,K); R(6,-11,12,11,"#efe2b4"); R(6,-11,12,1,"#fff6d2"); R(17,-11,1,11,"#c9b27a");
+      for(const ly of [-9,-7,-5,-3]) R(8,ly,8,1,"#8a6a3a"); R(8,-9,1,1,"#b43a30"); R(8,-7,1,1,"#b43a30");
+      R(4,-1,16,2,K); R(5,-1,14,1,"#d8c690");
+      anchors.bag={x:bx,y:bb,w:30*S,h:40*S,big:74};
     }
     
     // dynamic bits
@@ -1658,7 +1662,7 @@ let paintMusic=null;
     tufts=[];
     for(let y=HZ+8;y<(HOME?H:Math.min(H,G+60));y++){
       const near=(y-HZ)/(G-HZ); const per=Math.round(W*(0.04+0.22*Math.min(1.3,near)));
-      for(let k=0;k<per;k++){ const x=Math.floor(r()*W); if(y<hill[x]) continue; if(Math.abs(x-kx)<5 && Math.abs(y-ky)<3) continue; if(anchors.bag && Math.abs(x-anchors.bag.x)<17 && y>anchors.bag.y-16 && y<anchors.bag.y+5) continue;
+      for(let k=0;k<per;k++){ const x=Math.floor(r()*W); if(y<hill[x]) continue; if(Math.abs(x-kx)<5 && Math.abs(y-ky)<3) continue; if(anchors.bag && Math.abs(x-anchors.bag.x)<30 && y>anchors.bag.y-64 && y<anchors.bag.y+8) continue;
         const h=Math.max(1,Math.round((1+r()*2.2)*Math.min(1.6,0.5+near))); const tone=r();
         tufts.push({x,y,h,tone,ph:r()*6.28,near:Math.min(1.4,near)}); }
     }
@@ -2862,13 +2866,12 @@ const TRACKERS=[
   {id:"fuel", name:"GREAT HALL", slot:1, kind:"hall",   screen:"fuel", stat:()=>Fuel.stat(), enter:()=>Fuel.enter()},
   {id:"lib",  name:"LIBRARY",  slot:2, kind:"library",screen:"lib",  stat:()=>Lib.stat(),  enter:()=>Lib.enter()},
   {id:"time", name:"TIMELINE",slot:3, kind:"clocktower",screen:"stub:time", stat:()=>"my story",  about:"Your life, in order. Big moments pulled from your notes, month by month.", link:{href:"https://docs.google.com/document/d/1uVrPRsAQzNNtX-NKGqYnM85U9snxRCO6RPBfLkUI2jk/edit",label:"Open Quinn's Timeline"}},
-  {id:"obs",  name:"OBSERVATORY", slot:4, kind:"observatory",screen:"stub:obs",  stat:()=>"goals",      about:"Long-term goals, places to go, and the ladder you climb toward them."},
   {id:"tre",  name:"TREASURY",    slot:5, kind:"treasury",   screen:"stub:tre",  stat:()=>"money",      about:"Money in, money out, and what you are building toward."},
   {id:"forge",name:"FORGE",       slot:6, kind:"forge",      screen:"stub:forge",stat:()=>"build",      about:"Where you make things: projects, products, the app."},
   {id:"mer",  name:"MERCHANTS",slot:7,kind:"merchants",  screen:"stub:mer",  stat:()=>"sell",       about:"Selling: the vendor table, Marketplace, the clothing brand."},
   {id:"emb",  name:"EMBASSY",     slot:8, kind:"embassy",    screen:"stub:emb",  stat:()=>"people",     about:"Relationships and outreach: who to reach, and when."},
   {id:"press",name:"PRESS",       slot:9, kind:"press",      screen:"stub:press",stat:()=>"publish",    about:"Content and publishing: videos, posts, writing."},
-  {id:"bag",  name:"PACK",        slot:10,kind:"bag",        screen:"stub:bag",  stat:()=>"map & gear", about:"The knight's gear. A map and more will live here."},
+  {id:"bag",  name:"PACK",        slot:10,kind:"bag",        screen:"stub:bag",  stat:()=>"goals", about:"Your goals, long-term places to go, and the ladder you climb toward them. The map in the pack."},
 ];
 
 const Router=(function(){
@@ -2901,7 +2904,7 @@ const Home=(function(){
     TRACKERS.forEach(t=>{
       const a=Scene.anchors[t.id], el=$("sign-"+t.id); if(!el) return; el.style.display=a?"":"none"; if(!a) return;
       const half=(el.offsetWidth||124)/2+6, px=Math.max(half,Math.min(innerWidth-half,a.x/W*innerWidth));
-      const k=innerHeight/H; el.style.left=px+"px"; el.style.top=Math.max(6,Math.round((a.y-Math.min(a.h,24))*k-el.offsetHeight-12))+"px"; el.style.setProperty("--d",(-(TRACKERS.indexOf(t)*0.7))+"s");
+      const k=innerHeight/H; el.style.left=px+"px"; el.style.top=Math.max(6,Math.round((a.y-Math.min(a.h,a.big||24))*k-el.offsetHeight-12))+"px"; el.style.setProperty("--d",(-(TRACKERS.indexOf(t)*0.7))+"s");
       el.style.setProperty("--hx",(a.x/W*innerWidth-px)+"px");
       el.style.setProperty("--bw",(a.w*P)+"px"); el.style.setProperty("--bh",(a.h*P)+"px");
     });
