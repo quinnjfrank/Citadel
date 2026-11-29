@@ -675,6 +675,19 @@ const K=(function(){
     return n;
   }
   function streaks(){ const o={}; for(const c in CATS) o[c]=streakOf(c); return o; }
+  function trackerStats(){
+    const o={}, t=todayKey();
+    for(const c in CATS){
+      const S=hitSet(c); let d=DAY_XP_START, n=0, miss=0, best=0, g=0;
+      while(d<=t && g++<800){
+        if(c==="workout"&&!TRAIN_DAY[weekdayOf(d)]){ d=shiftKey(d,1); continue; }
+        if(S.has(d)){ n++; miss=0; if(n>best) best=n; } else if(d<t){ miss++; if(miss>=2){ n=0; miss=0; } }
+        d=shiftKey(d,1);
+      }
+      o[c]={total:S.size,streak:streakOf(c),best};
+    }
+    return o;
+  }
   function streak(){            // shared streak: any day with a big action
     const days=new Set(); for(const k in st.events){ const e=st.events[k]; if(e.big&&e.date) days.add(e.date); }
     let t=todayKey(); if(!days.has(t)) t=shiftKey(t,-1);
@@ -828,7 +841,7 @@ const K=(function(){
     },err=>{});
   }
 
-  return {st,view,stats,streaks,CATS,STREAK_MS,award,revoke,questsFor,toggleCustom,setQuests,setPen,onChange,touch,food:checkFood,connect,
+  return {st,view,stats,streaks,trackerStats,CATS,STREAK_MS,award,revoke,questsFor,toggleCustom,setQuests,setPen,onChange,touch,food:checkFood,connect,
           link(r){ refs=r; }, loaded:()=>st.loaded, mode:()=>st.mode};
 })();
 
@@ -3094,10 +3107,12 @@ const Home=(function(){
       const P=K.st.pen||[];
       body='<p class="psub">Not a priority right now. Move one to Main Quests when you want to do it this week.</p>'+(P.length?P.map(x=>'<div class="prow"><div class="ptxt">'+escH(x.title)+'</div><button class="pgo" data-pgo="'+escH(x.id)+'">TO MAIN</button><button class="pdel" data-pdel="'+escH(x.id)+'" aria-label="Remove">✕</button></div>').join(""):'<p>Nothing waiting.</p>')+'<div class="padd"><input id="pnew" placeholder="Add a low priority quest" maxlength="140"><button id="padd">ADD</button></div>';
     } else {
-      const E=Object.keys(K.st.events).map(k=>Object.assign({k},K.st.events[k])).filter(e=>e.label&&e.type!=="foodlog").sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+      const E=Object.keys(K.st.events).map(k=>Object.assign({k},K.st.events[k])).filter(e=>e.label&&["quest"].includes(e.type)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+      const TS=K.trackerStats(), tl=(c,w)=>'<div class="prow"><div class="ptxt">'+K.CATS[c].icon+' '+w+'<small>'+TS[c].total+' total · streak '+TS[c].streak+' · best '+TS[c].best+'</small></div></div>';
+      const trk='<div class="pday"><div class="pdh"><span>TRACKERS</span><span></span></div>'+tl("workout","Workouts")+tl("cal","Calorie goal")+tl("protein","Protein goal")+'</div>';
       const byDay={}; E.forEach(e=>{ (byDay[e.date||"?"]=byDay[e.date||"?"]||[]).push(e); });
-      body=E.length?Object.keys(byDay).sort().reverse().map(dk=>{ const d=new Date(dk+"T12:00:00"); const lab=isNaN(d)?dk:d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"}).toUpperCase();
-        return '<div class="pday"><div class="pdh"><span>'+lab+'</span><span>'+byDay[dk].length+'</span></div>'+byDay[dk].map(e=>'<div class="prow done"><button class="pseal" disabled>✓</button><div class="ptxt">'+escH(e.label)+'</div><div class="pxp">'+(e.xp?"+"+e.xp:"NOTE")+'</div></div>').join("")+'</div>'; }).join(""):'<p>Nothing completed yet.</p>';
+      body=trk+(E.length?Object.keys(byDay).sort().reverse().map(dk=>{ const d=new Date(dk+"T12:00:00"); const lab=isNaN(d)?dk:d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"}).toUpperCase();
+        return '<div class="pday"><div class="pdh"><span>'+lab+'</span><span>'+byDay[dk].length+'</span></div>'+byDay[dk].map(e=>'<div class="prow done"><button class="pseal" disabled>✓</button><div class="ptxt">'+escH(e.label)+'</div><div class="pxp">'+(e.xp?"+"+e.xp:"NOTE")+'</div></div>').join("")+'</div>'; }).join(""):'<p>No quests completed yet.</p>');
     }
     B.innerHTML=tabs+body;
   }
