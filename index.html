@@ -458,7 +458,7 @@ html,body{background:#10193b}
 
 /* THE PACK */
 #stub .ptabs{display:flex;gap:8px;margin-bottom:12px}
-#stub .ptabs button{flex:1;padding:10px 6px;font:400 10px "Press Start 2P",monospace;background:#e8d6a6;border:2px solid #4a3520;box-shadow:2px 2px 0 #1d150c;color:#2b1d10;cursor:pointer}
+#stub .ptabs button{flex:1;padding:10px 4px;font:400 8px "Press Start 2P",monospace;background:#e8d6a6;border:2px solid #4a3520;box-shadow:2px 2px 0 #1d150c;color:#2b1d10;cursor:pointer}
 #stub .ptabs button.on{background:#4b3a7a;color:#f3e3ff}
 #stub .psub{font-size:14px;color:#7a6446}
 #stub .pday{margin-bottom:14px} #stub .pday.past{opacity:.75}
@@ -2970,7 +2970,7 @@ const Home=(function(){
     $("bdate").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"}).toUpperCase();
     const gv=K.view(), gl=gv.gated?gv.gate:gv.preview, gtitle=gv.gated?("⛓ LEVEL "+gv.next+" GATE — XP is ready, finish these"):("🏰 TO ENTER LEVEL "+(gv.level+1));
     const gateHtml=gl?`<div class="gatebox"><div class="gt">${gtitle}</div>${gl.map(x=>`<div class="gr ${x.done?"ok":""}"><span>${x.done?"✓":"○"} ${escH(x.label)}</span><span>${x.have}/${x.want}</span></div>`).join("")}</div>`:"";
-    $("bnotes").innerHTML='<div class="saying">“How do I want to feel right now? What do I want?”</div>'+gateHtml+(list.length?list.map(x=>{
+    $("bnotes").innerHTML='<div class="saying">What do you want?</div>'+gateHtml+(list.length?list.map(x=>{
       const rot=((hashN(x.id)%5)-2)*0.6;
       const meta=x.auto?(escH(x.icon+" "+x.from)+(x.prog?" · "+escH(x.prog):"")+(x.done?"":" · tap to open")):(escH(x.icon+" "+x.from)+(x.done?"":" · tap seal when done"));
       return `<div class="note ${x.done?"done":""} ${x.auto?"auto":"custom"}" style="--rot:${rot}deg" data-id="${escH(x.id)}">
@@ -3070,22 +3070,34 @@ const Home=(function(){
   const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   function packPaint(){
     const B=$("stubB"); if(!B) return;
-    const tabs='<div class="ptabs"><button data-ptab="log" class="'+(packTab==="log"?"on":"")+'">QUEST LOG</button><button data-ptab="pen" class="'+(packTab==="pen"?"on":"")+'">HOLDING PEN</button></div>';
+    const T=[["log","MAIN QUESTS"],["pen","LOW PRIORITY"],["done","COMPLETED"]];
+    const tabs='<div class="ptabs">'+T.map(t=>'<button data-ptab="'+t[0]+'" class="'+(packTab===t[0]?"on":"")+'">'+t[1]+'</button>').join("")+'</div>';
     let body="";
+    const row=(x,dk)=>'<div class="prow"><button class="pseal" data-pseal="'+escH(x.id)+'" data-pdate="'+dk+'"></button><div class="ptxt">'+escH(x.title)+(x.auto?'<small>'+escH(x.from)+(x.prog?" · "+escH(x.prog):"")+'</small>':"")+'</div><div class="pxp">'+(x.xp===0?"NOTE":"+"+x.xp)+'</div></div>';
     if(packTab==="log"){
-      const today=new Date(); today.setHours(12,0,0,0); const tk=dkey(today), rows=[];
-      for(let o=-6;o<=7;o++){
+      const today=new Date(); today.setHours(12,0,0,0); const tk=dkey(today), rows=[], seen={};
+      const open=[];
+      for(let o=-6;o<=14;o++){
         const d=new Date(today); d.setDate(d.getDate()+o); const dk=dkey(d);
-        const list=K.questsFor(dk).filter(x=>{ if(o<0&&!x.custom&&!x.done) return false; if(dk===tk||!x.custom) return true; return !(x.def&&!x.def.on&&x.def.repeat==="once")||x.done; });
-        if(!list.length) continue;
-        const lab=o===0?"TODAY":(o===1?"TOMORROW":(o===-1?"YESTERDAY":d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"}).toUpperCase()));
-        const n=list.filter(x=>x.done).length;
-        rows.push('<div class="pday'+(o<0?" past":"")+'"><div class="pdh"><span>'+lab+'</span><span>'+n+'/'+list.length+'</span></div>'+list.map(x=>'<div class="prow'+(x.done?" done":"")+'"><button class="pseal" data-pseal="'+escH(x.id)+'" data-pdate="'+dk+'">'+(x.done?"✓":"")+'</button><div class="ptxt">'+escH(x.title)+(x.auto?'<small>'+escH(x.from)+(x.prog?" · "+escH(x.prog):"")+'</small>':"")+'</div><div class="pxp">'+(x.xp===0?"NOTE":"+"+x.xp)+'</div></div>').join("")+'</div>');
+        let list=K.questsFor(dk).filter(x=>!x.done);
+        if(o<0) list=list.filter(x=>x.custom&&x.def&&x.def.on);
+        else if(o>0) list=list.filter(x=>x.custom);
+        const dated=list.filter(x=>!(x.def&&!x.def.on&&x.def.repeat==="once")), undated=list.filter(x=>x.def&&!x.def.on&&x.def.repeat==="once");
+        undated.forEach(x=>{ if(!seen[x.id]){ seen[x.id]=1; open.push(x); } });
+        if(!dated.length) continue;
+        const lab=o===0?"TODAY":(o===1?"TOMORROW":(o<0?"MISSED · ":"")+d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"}).toUpperCase());
+        rows.push('<div class="pday'+(o<0?" past":"")+'"><div class="pdh"><span>'+lab+'</span><span>'+dated.length+'</span></div>'+dated.map(x=>row(x,dk)).join("")+'</div>');
       }
-      body=rows.length?rows.join(""):'<p>No quests yet.</p>';
-    } else {
+      if(open.length) rows.push('<div class="pday"><div class="pdh"><span>WHENEVER</span><span>'+open.length+'</span></div>'+open.map(x=>row(x,tk)).join("")+'</div>');
+      body=rows.length?rows.join(""):'<p>Nothing open. Add quests from the board.</p>';
+    } else if(packTab==="pen"){
       const P=K.st.pen||[];
-      body='<p class="psub">Things for later. Move one to the Quest Log when you want to do it this week.</p>'+(P.length?P.map(x=>'<div class="prow"><div class="ptxt">'+escH(x.title)+'</div><button class="pgo" data-pgo="'+escH(x.id)+'">TO QUESTS</button><button class="pdel" data-pdel="'+escH(x.id)+'" aria-label="Remove">✕</button></div>').join(""):'<p>Nothing waiting.</p>')+'<div class="padd"><input id="pnew" placeholder="Add to the holding pen" maxlength="140"><button id="padd">ADD</button></div>';
+      body='<p class="psub">Not a priority right now. Move one to Main Quests when you want to do it this week.</p>'+(P.length?P.map(x=>'<div class="prow"><div class="ptxt">'+escH(x.title)+'</div><button class="pgo" data-pgo="'+escH(x.id)+'">TO MAIN</button><button class="pdel" data-pdel="'+escH(x.id)+'" aria-label="Remove">✕</button></div>').join(""):'<p>Nothing waiting.</p>')+'<div class="padd"><input id="pnew" placeholder="Add a low priority quest" maxlength="140"><button id="padd">ADD</button></div>';
+    } else {
+      const E=Object.keys(K.st.events).map(k=>Object.assign({k},K.st.events[k])).filter(e=>e.label&&e.type!=="foodlog").sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+      const byDay={}; E.forEach(e=>{ (byDay[e.date||"?"]=byDay[e.date||"?"]||[]).push(e); });
+      body=E.length?Object.keys(byDay).sort().reverse().map(dk=>{ const d=new Date(dk+"T12:00:00"); const lab=isNaN(d)?dk:d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"}).toUpperCase();
+        return '<div class="pday"><div class="pdh"><span>'+lab+'</span><span>'+byDay[dk].length+'</span></div>'+byDay[dk].map(e=>'<div class="prow done"><button class="pseal" disabled>✓</button><div class="ptxt">'+escH(e.label)+'</div><div class="pxp">'+(e.xp?"+"+e.xp:"NOTE")+'</div></div>').join("")+'</div>'; }).join(""):'<p>Nothing completed yet.</p>';
     }
     B.innerHTML=tabs+body;
   }
@@ -3096,7 +3108,7 @@ const Home=(function(){
       const s=e.target.closest("[data-pseal]");
       if(s){ const dk=s.dataset.pdate, x=K.questsFor(dk).find(q=>q.id===s.dataset.pseal); if(!x) return; if(x.auto){ Router.go(x.go); return; } K.toggleCustom(dk,x.def); packPaint(); return; }
       const g=e.target.closest("[data-pgo]");
-      if(g){ const it=(K.st.pen||[]).find(p=>p.id===g.dataset.pgo); if(!it) return; K.setQuests(K.st.quests.concat([{id:"c"+Date.now().toString(36),title:it.title,xp:50,repeat:"once",weekday:new Date().getDay(),created:todayKey()}])); K.setPen(K.st.pen.filter(p=>p.id!==it.id)); gtoast("Moved to your Quest Log"); packPaint(); return; }
+      if(g){ const it=(K.st.pen||[]).find(p=>p.id===g.dataset.pgo); if(!it) return; K.setQuests(K.st.quests.concat([{id:"c"+Date.now().toString(36),title:it.title,xp:50,repeat:"once",weekday:new Date().getDay(),created:todayKey()}])); K.setPen(K.st.pen.filter(p=>p.id!==it.id)); gtoast("Moved to Main Quests"); packPaint(); return; }
       const d=e.target.closest("[data-pdel]");
       if(d){ if(d.dataset.armed!=="1"){ d.dataset.armed="1"; d.textContent="SURE?"; setTimeout(()=>{ d.dataset.armed=""; d.textContent="✕"; },2200); return; } K.setPen(K.st.pen.filter(p=>p.id!==d.dataset.pdel)); packPaint(); return; }
       if(e.target.closest("#padd")){ const v=$("pnew").value.trim(); if(!v) return; K.setPen((K.st.pen||[]).concat([{id:"p"+Date.now().toString(36),title:v,added:todayKey()}])); packPaint(); }
