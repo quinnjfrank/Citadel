@@ -474,6 +474,10 @@ html,body{background:#10193b}
 #stub .padd{display:flex;gap:8px;margin-top:14px} #stub .padd input{flex:1;padding:10px;font:16px "Space Grotesk",system-ui,sans-serif;border:2px solid #4a3520;background:#fffaf0;color:#2b1d10}
 #home .saying{font-style:italic;font-size:15px;text-align:center;padding:8px 10px 10px;color:#f0dca8;border-bottom:1px dashed #a88a5a;margin-bottom:8px}
 
+#stub .ptabs{gap:5px} #stub .ptabs button{font-size:7px!important;padding:10px 2px!important}
+#stub .psrc{display:block;font-size:12px;color:#2f6f8a;margin-top:2px}
+#stub .sayings p{font-style:italic;font-size:17px;margin:0 0 10px}
+
 </style>
 </head>
 <body>
@@ -797,7 +801,7 @@ const K=(function(){
       else if(c.repeat==="weekly") show=(wd===c.weekday);
       else { const d=Object.values(st.events).find(e=>e.qid===c.id); show=!d||d.date===date; }
       if(show) L.push({id:c.id,key,custom:true,icon:"📜",from:c.repeat==="daily"?"Daily":(c.repeat==="weekly"?"Weekly · "+WDAYS[c.weekday]:"One-off"),
-        title:c.title,xp:c.xp==null?50:c.xp,done,def:c});
+        title:c.title,xp:c.xp==null?50:c.xp,done,def:c,src:c.src});
     });
     const nonc=L.filter(x=>!x.custom), cust=L.filter(x=>x.custom);
     return nonc.concat(cust.filter(x=>x.xp>0),cust.filter(x=>x.xp===0));
@@ -3083,10 +3087,10 @@ const Home=(function(){
   const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   function packPaint(){
     const B=$("stubB"); if(!B) return;
-    const T=[["log","MAIN QUESTS"],["pen","LOW PRIORITY"],["done","COMPLETED"]];
+    const T=[["log","ACTIVE"],["next","NEXT WEEK"],["pen","LOWER"],["done","DONE"]];
     const tabs='<div class="ptabs">'+T.map(t=>'<button data-ptab="'+t[0]+'" class="'+(packTab===t[0]?"on":"")+'">'+t[1]+'</button>').join("")+'</div>';
     let body="";
-    const row=(x,dk)=>'<div class="prow"><button class="pseal" data-pseal="'+escH(x.id)+'" data-pdate="'+dk+'"></button><div class="ptxt">'+escH(x.title)+(x.auto?'<small>'+escH(x.from)+(x.prog?" · "+escH(x.prog):"")+'</small>':"")+'</div><div class="pxp">'+(x.xp===0?"NOTE":"+"+x.xp)+'</div></div>';
+    const row=(x,dk)=>'<div class="prow"><button class="pseal" data-pseal="'+escH(x.id)+'" data-pdate="'+dk+'"></button><div class="ptxt">'+escH(x.title)+(x.auto?'<small>'+escH(x.from)+(x.prog?" · "+escH(x.prog):"")+'</small>':"")+(x.src?'<a class="psrc" target="_blank" rel="noopener" href="'+escH(x.src)+'">source</a>':"")+'</div><div class="pxp">'+(x.xp===0?"NOTE":"+"+x.xp)+'</div></div>';
     if(packTab==="log"){
       const today=new Date(); today.setHours(12,0,0,0); const tk=dkey(today), rows=[], seen={};
       const open=[];
@@ -3103,9 +3107,9 @@ const Home=(function(){
       }
       if(open.length) rows.push('<div class="pday"><div class="pdh"><span>WHENEVER</span><span>'+open.length+'</span></div>'+open.map(x=>row(x,tk)).join("")+'</div>');
       body=rows.length?rows.join(""):'<p>Nothing open. Add quests from the board.</p>';
-    } else if(packTab==="pen"){
-      const P=K.st.pen||[];
-      body='<p class="psub">Not a priority right now. Move one to Main Quests when you want to do it this week.</p>'+(P.length?P.map(x=>'<div class="prow"><div class="ptxt">'+escH(x.title)+'</div><button class="pgo" data-pgo="'+escH(x.id)+'">TO MAIN</button><button class="pdel" data-pdel="'+escH(x.id)+'" aria-label="Remove">✕</button></div>').join(""):'<p>Nothing waiting.</p>')+'<div class="padd"><input id="pnew" placeholder="Add a low priority quest" maxlength="140"><button id="padd">ADD</button></div>';
+    } else if(packTab==="pen"||packTab==="next"){
+      const P=(K.st.pen||[]).filter(x=>(x.tier||"lower")===(packTab==="next"?"next":"lower"));
+      body='<p class="psub">'+(packTab==="next"?"Coming up next week. Move one to Active when it is time.":"Lower priority. Move one to Active when you want to do it this week.")+'</p>'+(P.length?P.map(x=>'<div class="prow"><div class="ptxt">'+escH(x.title)+(x.src?'<a class="psrc" target="_blank" rel="noopener" href="'+escH(x.src)+'">source</a>':"")+'</div><button class="pgo" data-pgo="'+escH(x.id)+'">TO ACTIVE</button><button class="pdel" data-pdel="'+escH(x.id)+'" aria-label="Remove">✕</button></div>').join(""):'<p>Nothing here.</p>')+'<div class="padd"><input id="pnew" placeholder="Add one" maxlength="140"><button id="padd">ADD</button></div>';
     } else {
       const E=Object.keys(K.st.events).map(k=>Object.assign({k},K.st.events[k])).filter(e=>e.label&&["quest"].includes(e.type)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
       const TS=K.trackerStats(), tl=(c,w)=>'<div class="prow"><div class="ptxt">'+K.CATS[c].icon+' '+w+'<small>'+TS[c].total+' total · streak '+TS[c].streak+' · best '+TS[c].best+'</small></div></div>';
@@ -3123,13 +3127,13 @@ const Home=(function(){
       const s=e.target.closest("[data-pseal]");
       if(s){ const dk=s.dataset.pdate, x=K.questsFor(dk).find(q=>q.id===s.dataset.pseal); if(!x) return; if(x.auto){ Router.go(x.go); return; } K.toggleCustom(dk,x.def); packPaint(); return; }
       const g=e.target.closest("[data-pgo]");
-      if(g){ const it=(K.st.pen||[]).find(p=>p.id===g.dataset.pgo); if(!it) return; K.setQuests(K.st.quests.concat([{id:"c"+Date.now().toString(36),title:it.title,xp:50,repeat:"once",weekday:new Date().getDay(),created:todayKey()}])); K.setPen(K.st.pen.filter(p=>p.id!==it.id)); gtoast("Moved to Main Quests"); packPaint(); return; }
+      if(g){ const it=(K.st.pen||[]).find(p=>p.id===g.dataset.pgo); if(!it) return; K.setQuests(K.st.quests.concat([{id:"c"+Date.now().toString(36),title:it.title,xp:50,repeat:"once",weekday:new Date().getDay(),created:todayKey(),src:it.src||undefined}])); K.setPen(K.st.pen.filter(p=>p.id!==it.id)); gtoast("Moved to Active"); packPaint(); return; }
       const d=e.target.closest("[data-pdel]");
       if(d){ if(d.dataset.armed!=="1"){ d.dataset.armed="1"; d.textContent="SURE?"; setTimeout(()=>{ d.dataset.armed=""; d.textContent="✕"; },2200); return; } K.setPen(K.st.pen.filter(p=>p.id!==d.dataset.pdel)); packPaint(); return; }
-      if(e.target.closest("#padd")){ const v=$("pnew").value.trim(); if(!v) return; K.setPen((K.st.pen||[]).concat([{id:"p"+Date.now().toString(36),title:v,added:todayKey()}])); packPaint(); }
+      if(e.target.closest("#padd")){ const v=$("pnew").value.trim(); if(!v) return; K.setPen((K.st.pen||[]).concat([{id:"p"+Date.now().toString(36),title:v,added:todayKey(),tier:packTab=="next"?"next":"lower"}])); packPaint(); }
     });
   }
-  function stub(name){ const t=TRACKERS.find(x=>x.screen===name); if(!t) return; $("stubT").textContent=t.name; if(name==="stub:bag"){ packPaint(); return; }
+  function stub(name){ const t=TRACKERS.find(x=>x.screen===name); if(!t) return; $("stubT").textContent=t.name; if(name==="stub:bag"){ packPaint(); return; } if(name==="stub:forge"){ $("stubB").innerHTML='<p>'+escH(t.about||"")+'</p><div class="sayings"><div class="pdh"><span>SAYINGS</span><span></span></div><p>If you don\u2019t do something new now, you probably won\u2019t do it.</p><p>What\u2019s the smallest action you can take in the direction of what you want, then go a little further?</p><p>Focus on what you want.</p><p>Detachment.</p><a class="psrc" target="_blank" rel="noopener" href="https://docs.google.com/document/d/1lOBEHAH-2oxAFOL62xgBOY7BdfxGnAUjRKNs1YLKn64/edit">Source: Do It Now (Owen Cook and Yeshuani)</a></div>'; return; }
     $("stubB").innerHTML='<p>'+escH(t.about||"")+'</p><p class="soon">The building is built and standing. What happens inside comes next.</p>'+(t.link?'<a class="stublink" target="_blank" rel="noopener" href="'+escH(t.link.href)+'">'+escH(t.link.label)+'</a>':""); }
   return {init,refresh,layout,tiers:tiersNow,stub};
 })();
