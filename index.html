@@ -456,6 +456,24 @@ html,body{background:#10193b}
   #tf .hero h1{font-size:18px!important}
 }
 
+/* THE PACK */
+#stub .ptabs{display:flex;gap:8px;margin-bottom:12px}
+#stub .ptabs button{flex:1;padding:10px 6px;font:400 10px "Press Start 2P",monospace;background:#e8d6a6;border:2px solid #4a3520;box-shadow:2px 2px 0 #1d150c;color:#2b1d10;cursor:pointer}
+#stub .ptabs button.on{background:#4b3a7a;color:#f3e3ff}
+#stub .psub{font-size:14px;color:#7a6446}
+#stub .pday{margin-bottom:14px} #stub .pday.past{opacity:.75}
+#stub .pdh{display:flex;justify-content:space-between;font:400 9px "Press Start 2P",monospace;color:#7a5a30;padding:2px 2px 6px;border-bottom:2px dashed #b99d6a;margin-bottom:6px}
+#stub .prow{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid #d8c594}
+#stub .prow .ptxt{flex:1;font-size:15px;line-height:1.25} #stub .prow .ptxt small{display:block;font-size:12px;color:#7a6446}
+#stub .prow.done .ptxt{text-decoration:line-through;color:#8a7650}
+#stub .pseal{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid #7a1f24;background:#f4e7c6;color:#fff;font-size:16px;cursor:pointer;box-shadow:2px 2px 0 #1d150c}
+#stub .prow.done .pseal{background:#b8282f}
+#stub .pxp{flex:none;font:400 8px "Press Start 2P",monospace;color:#7a5a30}
+#stub .pgo,#stub .pdel,#stub .padd button{font:400 8px "Press Start 2P",monospace;padding:9px 8px;border:2px solid #1d150c;box-shadow:2px 2px 0 #1d150c;background:#2f6f8a;color:#fff;cursor:pointer}
+#stub .pdel{background:#e8d6a6;color:#2b1d10}
+#stub .padd{display:flex;gap:8px;margin-top:14px} #stub .padd input{flex:1;padding:10px;font:16px "Space Grotesk",system-ui,sans-serif;border:2px solid #4a3520;background:#fffaf0;color:#2b1d10}
+#home .saying{font-style:italic;font-size:15px;text-align:center;padding:8px 10px 10px;color:#f0dca8;border-bottom:1px dashed #a88a5a;margin-bottom:8px}
+
 </style>
 </head>
 <body>
@@ -621,11 +639,11 @@ document.addEventListener("click",e=>{ if(e.target.closest&&e.target.closest("#l
    (kingdom/xp/events/<date>_<action>), so an action can only pay out once per day. */
 const K=(function(){
   const LS="kingdom-core-v1";
-  const st={events:{},quests:[],loaded:false,mode:"loading"};
+  const st={events:{},quests:[],pen:[],loaded:false,mode:"loading"};
   let db=null, chain=Promise.resolve(), refs={TF:null,Fuel:null}, subs=[], pending=[], touchT=null;
   const q=fn=>{ chain=chain.then(fn).catch(e=>console.error(e)); return chain; };
-  function lsSave(){ try{ localStorage.setItem(LS,JSON.stringify({events:st.events,quests:st.quests})); }catch(e){} }
-  function lsLoad(){ try{ const s=JSON.parse(localStorage.getItem(LS)||"null"); if(s){ st.events=s.events||{}; st.quests=s.quests||[]; } }catch(e){} }
+  function lsSave(){ try{ localStorage.setItem(LS,JSON.stringify({events:st.events,quests:st.quests,pen:st.pen})); }catch(e){} }
+  function lsLoad(){ try{ const s=JSON.parse(localStorage.getItem(LS)||"null"); if(s){ st.events=s.events||{}; st.quests=s.quests||[]; st.pen=s.pen||[]; } }catch(e){} }
   function onChange(fn){ subs.push(fn); }
   function emit(){ subs.forEach(f=>{ try{ f(); }catch(e){ console.error(e); } }); }
 
@@ -783,6 +801,12 @@ const K=(function(){
     emit();
   }
 
+  function setPen(items){
+    st.pen=items; lsSave();
+    if(db) q(()=>db.doc("kingdom/pen").set({items:cloneJ(items)}));
+    emit();
+  }
+
   /* ---- database ---- */
   async function connect(){
     let d=null; try{ d=window.claude&&await window.claude.use("db"); }catch(e){}
@@ -799,9 +823,12 @@ const K=(function(){
       if(snap.exists){ const x=snap.data(); st.quests=Array.isArray(x.items)?x.items:[]; lsSave(); }
       if(!snap.metadata.fromCache){ gotQ=true; done(); } emit();
     },err=>{ gotQ=true; done(); });
+    db.doc("kingdom/pen").onSnapshot(snap=>{
+      if(snap.exists){ const x=snap.data(); st.pen=Array.isArray(x.items)?x.items:[]; lsSave(); emit(); }
+    },err=>{});
   }
 
-  return {st,view,stats,streaks,CATS,STREAK_MS,award,revoke,questsFor,toggleCustom,setQuests,onChange,touch,food:checkFood,connect,
+  return {st,view,stats,streaks,CATS,STREAK_MS,award,revoke,questsFor,toggleCustom,setQuests,setPen,onChange,touch,food:checkFood,connect,
           link(r){ refs=r; }, loaded:()=>st.loaded, mode:()=>st.mode};
 })();
 
@@ -2875,7 +2902,7 @@ const TRACKERS=[
   {id:"mer",  name:"MERCHANTS",slot:7,kind:"merchants",  screen:"stub:mer",  stat:()=>"sell",       about:"Selling: the vendor table, Marketplace, the clothing brand."},
   {id:"emb",  name:"EMBASSY",     slot:8, kind:"embassy",    screen:"stub:emb",  stat:()=>"people",     about:"Relationships and outreach: who to reach, and when."},
   {id:"press",name:"PRESS",       slot:9, kind:"press",      screen:"stub:press",stat:()=>"publish",    about:"Content and publishing: videos, posts, writing."},
-  {id:"bag",  name:"PACK",        slot:10,kind:"bag",        screen:"stub:bag",  stat:()=>"goals", about:"Your goals, long-term places to go, and the ladder you climb toward them. The map in the pack."},
+  {id:"bag",  name:"THE PACK",        slot:10,kind:"bag",        screen:"stub:bag",  stat:()=>"goals", about:"Your goals, long-term places to go, and the ladder you climb toward them. The map in the pack."},
 ];
 
 const Router=(function(){
@@ -2943,7 +2970,7 @@ const Home=(function(){
     $("bdate").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"}).toUpperCase();
     const gv=K.view(), gl=gv.gated?gv.gate:gv.preview, gtitle=gv.gated?("⛓ LEVEL "+gv.next+" GATE — XP is ready, finish these"):("🏰 TO ENTER LEVEL "+(gv.level+1));
     const gateHtml=gl?`<div class="gatebox"><div class="gt">${gtitle}</div>${gl.map(x=>`<div class="gr ${x.done?"ok":""}"><span>${x.done?"✓":"○"} ${escH(x.label)}</span><span>${x.have}/${x.want}</span></div>`).join("")}</div>`:"";
-    $("bnotes").innerHTML=gateHtml+(list.length?list.map(x=>{
+    $("bnotes").innerHTML='<div class="saying">“How do I want to feel right now? What do I want?”</div>'+gateHtml+(list.length?list.map(x=>{
       const rot=((hashN(x.id)%5)-2)*0.6;
       const meta=x.auto?(escH(x.icon+" "+x.from)+(x.prog?" · "+escH(x.prog):"")+(x.done?"":" · tap to open")):(escH(x.icon+" "+x.from)+(x.done?"":" · tap seal when done"));
       return `<div class="note ${x.done?"done":""} ${x.auto?"auto":"custom"}" style="--rot:${rot}deg" data-id="${escH(x.id)}">
@@ -2959,7 +2986,7 @@ const Home=(function(){
   function tiersNow(){ const c=K.stats(), T=(n,a)=>a.filter(x=>n>=x).length; const L=(typeof Lib!=="undefined"?Lib.tierCount():{studied:0}); return {tf:T(c.workouts,[1,3,6,10,15,25,40]), fuel:T(c.foodDays,[1,3,7,14,21,35,60]), lib:T(L.studied,[1,3,6,10,15,25,40])}; }
   function paintTiers(){ const t=tiersNow(), k=JSON.stringify(t); if(k===lastTiers) return; lastTiers=k; Scene.setBuildings(buildingList()); try{ Scene.rebuild(); }catch(e){} }
   function paintWx(){ const el=$("wxchip"); if(!el) return; const w=Env.state(), ok=!!(w&&w.temp!=null); el.style.display=ok?"inline-block":"none"; el.textContent=ok?Env.label():""; }
-  function refresh(){ paintWx(); if(Router.cur!=="home") return; paintSigns(); paintKing(); paintBoard(); }
+  function refresh(){ paintWx(); if(Router.cur==="stub:bag"){ try{ packPaint(); }catch(e){} } if(Router.cur!=="home") return; paintSigns(); paintKing(); paintBoard(); }
 
 
   /* ---- king sheet: tap the plaque to see level progress, the gate, and streaks ---- */
@@ -3035,9 +3062,47 @@ const Home=(function(){
     setInterval(()=>{ Env.tick(); },60000);
     document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ K.touch(); refresh(); } });
     setInterval(()=>{ K.touch(); },60000);
-    layout(); refresh();
+    packInit(); layout(); refresh();
   }
-  function stub(name){ const t=TRACKERS.find(x=>x.screen===name); if(!t) return; $("stubT").textContent=t.name;
+
+  /* ---- THE PACK: Quest Log (the same record as the board) + Low Priority Holding Pen ---- */
+  let packTab="log";
+  const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  function packPaint(){
+    const B=$("stubB"); if(!B) return;
+    const tabs='<div class="ptabs"><button data-ptab="log" class="'+(packTab==="log"?"on":"")+'">QUEST LOG</button><button data-ptab="pen" class="'+(packTab==="pen"?"on":"")+'">HOLDING PEN</button></div>';
+    let body="";
+    if(packTab==="log"){
+      const today=new Date(); today.setHours(12,0,0,0); const tk=dkey(today), rows=[];
+      for(let o=-6;o<=7;o++){
+        const d=new Date(today); d.setDate(d.getDate()+o); const dk=dkey(d);
+        const list=K.questsFor(dk).filter(x=>{ if(o<0&&!x.custom&&!x.done) return false; if(dk===tk||!x.custom) return true; return !(x.def&&!x.def.on&&x.def.repeat==="once")||x.done; });
+        if(!list.length) continue;
+        const lab=o===0?"TODAY":(o===1?"TOMORROW":(o===-1?"YESTERDAY":d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"}).toUpperCase()));
+        const n=list.filter(x=>x.done).length;
+        rows.push('<div class="pday'+(o<0?" past":"")+'"><div class="pdh"><span>'+lab+'</span><span>'+n+'/'+list.length+'</span></div>'+list.map(x=>'<div class="prow'+(x.done?" done":"")+'"><button class="pseal" data-pseal="'+escH(x.id)+'" data-pdate="'+dk+'">'+(x.done?"✓":"")+'</button><div class="ptxt">'+escH(x.title)+(x.auto?'<small>'+escH(x.from)+(x.prog?" · "+escH(x.prog):"")+'</small>':"")+'</div><div class="pxp">'+(x.xp===0?"NOTE":"+"+x.xp)+'</div></div>').join("")+'</div>');
+      }
+      body=rows.length?rows.join(""):'<p>No quests yet.</p>';
+    } else {
+      const P=K.st.pen||[];
+      body='<p class="psub">Things for later. Move one to the Quest Log when you want to do it this week.</p>'+(P.length?P.map(x=>'<div class="prow"><div class="ptxt">'+escH(x.title)+'</div><button class="pgo" data-pgo="'+escH(x.id)+'">TO QUESTS</button><button class="pdel" data-pdel="'+escH(x.id)+'" aria-label="Remove">✕</button></div>').join(""):'<p>Nothing waiting.</p>')+'<div class="padd"><input id="pnew" placeholder="Add to the holding pen" maxlength="140"><button id="padd">ADD</button></div>';
+    }
+    B.innerHTML=tabs+body;
+  }
+  function packInit(){
+    $("stubB").addEventListener("click",e=>{
+      if(Router.cur!=="stub:bag") return;
+      const t=e.target.closest("[data-ptab]"); if(t){ packTab=t.dataset.ptab; packPaint(); return; }
+      const s=e.target.closest("[data-pseal]");
+      if(s){ const dk=s.dataset.pdate, x=K.questsFor(dk).find(q=>q.id===s.dataset.pseal); if(!x) return; if(x.auto){ Router.go(x.go); return; } K.toggleCustom(dk,x.def); packPaint(); return; }
+      const g=e.target.closest("[data-pgo]");
+      if(g){ const it=(K.st.pen||[]).find(p=>p.id===g.dataset.pgo); if(!it) return; K.setQuests(K.st.quests.concat([{id:"c"+Date.now().toString(36),title:it.title,xp:50,repeat:"once",weekday:new Date().getDay(),created:todayKey()}])); K.setPen(K.st.pen.filter(p=>p.id!==it.id)); gtoast("Moved to your Quest Log"); packPaint(); return; }
+      const d=e.target.closest("[data-pdel]");
+      if(d){ if(d.dataset.armed!=="1"){ d.dataset.armed="1"; d.textContent="SURE?"; setTimeout(()=>{ d.dataset.armed=""; d.textContent="✕"; },2200); return; } K.setPen(K.st.pen.filter(p=>p.id!==d.dataset.pdel)); packPaint(); return; }
+      if(e.target.closest("#padd")){ const v=$("pnew").value.trim(); if(!v) return; K.setPen((K.st.pen||[]).concat([{id:"p"+Date.now().toString(36),title:v,added:todayKey()}])); packPaint(); }
+    });
+  }
+  function stub(name){ const t=TRACKERS.find(x=>x.screen===name); if(!t) return; $("stubT").textContent=t.name; if(name==="stub:bag"){ packPaint(); return; }
     $("stubB").innerHTML='<p>'+escH(t.about||"")+'</p><p class="soon">The building is built and standing. What happens inside comes next.</p>'+(t.link?'<a class="stublink" target="_blank" rel="noopener" href="'+escH(t.link.href)+'">'+escH(t.link.label)+'</a>':""); }
   return {init,refresh,layout,tiers:tiersNow,stub};
 })();
