@@ -477,6 +477,7 @@ html,body{background:#10193b}
 #stub .ptabs{gap:5px} #stub .ptabs button{font-size:7px!important;padding:10px 2px!important}
 #stub .psrc{display:block;font-size:12px;color:#2f6f8a;margin-top:2px}
 #stub .sayings p{font-style:italic;font-size:17px;margin:0 0 10px}
+#stub .sayings .psrc{margin:-4px 0 4px}
 
 </style>
 </head>
@@ -3133,7 +3134,7 @@ const Home=(function(){
       if(e.target.closest("#padd")){ const v=$("pnew").value.trim(); if(!v) return; K.setPen((K.st.pen||[]).concat([{id:"p"+Date.now().toString(36),title:v,added:todayKey(),tier:packTab=="next"?"next":"lower"}])); packPaint(); }
     });
   }
-  function stub(name){ const t=TRACKERS.find(x=>x.screen===name); if(!t) return; $("stubT").textContent=t.name; if(name==="stub:bag"){ packPaint(); return; } if(name==="stub:forge"){ $("stubB").innerHTML='<p>'+escH(t.about||"")+'</p><div class="sayings"><div class="pdh"><span>SAYINGS</span><span></span></div><p>If you don\u2019t do something new now, you probably won\u2019t do it.</p><p>What\u2019s the smallest action you can take in the direction of what you want, then go a little further?</p><p>Focus on what you want.</p><p>Detachment.</p><a class="psrc" target="_blank" rel="noopener" href="https://docs.google.com/document/d/1lOBEHAH-2oxAFOL62xgBOY7BdfxGnAUjRKNs1YLKn64/edit">Source: Do It Now (Owen Cook and Yeshuani)</a></div>'; return; }
+  function stub(name){ const t=TRACKERS.find(x=>x.screen===name); if(!t) return; $("stubT").textContent=t.name; if(name==="stub:bag"){ packPaint(); return; } if(name==="stub:forge"){ $("stubB").innerHTML='<p>'+escH(t.about||"")+'</p><div class="sayings"><div class="pdh"><span>SAYINGS</span><span></span></div><p>If you don\u2019t do something new now, you probably won\u2019t do it.</p><p>What\u2019s the smallest action you can take in the direction of what you want, then go a little further?</p><a class="psrc" target="_blank" rel="noopener" href="https://docs.google.com/document/d/1lOBEHAH-2oxAFOL62xgBOY7BdfxGnAUjRKNs1YLKn64/edit">Source: Do It Now (Owen Cook and Yeshuani)</a><p style="margin-top:14px">Focus on what you want.</p><p>Detachment.</p></div>'; return; }
     $("stubB").innerHTML='<p>'+escH(t.about||"")+'</p><p class="soon">The building is built and standing. What happens inside comes next.</p>'+(t.link?'<a class="stublink" target="_blank" rel="noopener" href="'+escH(t.link.href)+'">'+escH(t.link.label)+'</a>':""); }
   return {init,refresh,layout,tiers:tiersNow,stub};
 })();
