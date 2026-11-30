@@ -805,9 +805,9 @@ const K=(function(){
         title:c.title,xp:c.xp==null?50:c.xp,done,def:c,src:c.src});
     });
     const nonc=L.filter(x=>!x.custom), cust=L.filter(x=>x.custom);
-    const p1=cust.filter(x=>x.def&&x.def.pin===1), p2=cust.filter(x=>x.def&&x.def.pin===2), rest=cust.filter(x=>!(x.def&&x.def.pin));
+    const pn=x=>x.def&&x.def.pin!=null, p0=cust.filter(x=>pn(x)&&x.def.pin===0), p1=cust.filter(x=>pn(x)&&x.def.pin===1), p2=cust.filter(x=>pn(x)&&x.def.pin===2), rest=cust.filter(x=>!pn(x));
     const first=nonc.length&&nonc[0].id.indexOf("w-")===0?1:0;
-    return nonc.slice(0,first).concat(p1,nonc.slice(first),p2,rest.filter(x=>x.xp>0),rest.filter(x=>x.xp===0));
+    return p0.concat(nonc.slice(0,first),p1,nonc.slice(first),p2,rest.filter(x=>x.xp>0),rest.filter(x=>x.xp===0));
   }
   function toggleCustom(date,c){
     const key=date+"_q_"+c.id;
