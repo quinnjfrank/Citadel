@@ -795,6 +795,7 @@ const K=(function(){
         done:ev(date+"_food_protein")||(t.p>0&&t.p>=g.pgoal), prog:Math.round(t.p)+" / "+g.pgoal+"g"});
     }
     st.quests.forEach(c=>{
+      if(c.hideAuto) return;
       const key=date+"_q_"+c.id, done=ev(key), made=c.created||"0000-00-00"; let show=false;
       if(c.on) show=(date===c.on);
       else if(date<made) show=false;
@@ -804,7 +805,8 @@ const K=(function(){
       if(show) L.push({id:c.id,key,custom:true,icon:"📜",from:c.repeat==="daily"?"Daily":(c.repeat==="weekly"?"Weekly · "+WDAYS[c.weekday]:"One-off"),
         title:c.title,xp:c.xp==null?50:c.xp,done,def:c,src:c.src});
     });
-    const nonc=L.filter(x=>!x.custom), cust=L.filter(x=>x.custom);
+    const hid=st.quests.filter(c=>c.hideAuto&&c.on===date).map(c=>c.hideAuto);
+    const nonc=L.filter(x=>!x.custom&&hid.indexOf(x.id)<0), cust=L.filter(x=>x.custom);
     const pn=x=>x.def&&x.def.pin!=null, p0=cust.filter(x=>pn(x)&&x.def.pin===0), p1=cust.filter(x=>pn(x)&&x.def.pin===1), p2=cust.filter(x=>pn(x)&&x.def.pin===2), rest=cust.filter(x=>!pn(x));
     const first=nonc.length&&nonc[0].id.indexOf("w-")===0?1:0;
     return p0.concat(nonc.slice(0,first),p1,nonc.slice(first),p2,rest.filter(x=>x.xp>0),rest.filter(x=>x.xp===0));
