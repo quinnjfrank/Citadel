@@ -2293,6 +2293,7 @@ const DEFAULT_FOODS = [
   {id:'garb',e:'🫘',n:'Garbanzo can',c:400,p:21},
   {id:'beans',e:'🫘',n:'Dark red kidney beans',c:350,p:25},
   {id:'tsauce',e:'🍅',n:'Tomato sauce',c:80,p:2},
+  {id:'oliveoil',e:'🫒',n:'Olive oil tbsp',c:120,p:0},
   {id:'quinoa',e:'🌾',n:'Quinoa',c:320,p:12},
   {id:'hummus',e:'🧆',n:'Hummus 2 tbsp',c:70,p:2},
   {id:'orange',e:'🍊',n:'Orange',c:70,p:1},
@@ -2304,11 +2305,11 @@ const DEFAULT_FOODS = [
 ];
 const MEALS = [
   {n:'Breakfast',items:[['date',6],['avo',2],['scoop',1]]},
-  {n:'Bean bowl',items:[['garb',1],['beans',1],['tsauce',1]]},
+  {n:'Bean bowl',items:[['garb',1],['beans',1],['tsauce',1],['oliveoil',1]]},
   {n:'Dinner',items:[['date',4],['avo',1],['scoop',1]]},
 ];
 
-const FOODS_VER=15;
+const FOODS_VER=16;
 const state = {goal:3500, pgoal:120, foods:clone(DEFAULT_FOODS), days:{}, start:null, fv:FOODS_VER};
 // v2: protein scoop is 130 cal / 20g, whole scoops only
 function migrate(){
@@ -2366,6 +2367,10 @@ function migrate(){
   }
   if(v<15){ // v15: history, average and streak start fresh on Nov 19, 2026
     if(!state.start || state.start<'2026-11-19') state.start='2026-11-19';
+  }
+  if(v<16 && !state.foods.some(f=>f.id==='oliveoil')){ // v16: olive oil tbsp (120 cal, 0g protein) goes in the bean bowl
+    const at=state.foods.findIndex(f=>f.id==='tsauce');
+    state.foods.splice(at>=0?at+1:state.foods.length,0,{id:'oliveoil',e:'🫒',n:'Olive oil tbsp',c:120,p:0});
   }
   state.fv=FOODS_VER; return true;
 }
