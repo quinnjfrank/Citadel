@@ -545,7 +545,7 @@ html,body{background:#10193b}
         <circle id="arc" cx="66" cy="66" r="56" stroke="url(#g)" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="351.86" stroke-dashoffset="351.86" style="transition:stroke-dashoffset .4s"/>
         <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#2f7a2a"/><stop offset="1" stop-color="#78b84a"/></linearGradient></defs>
       </svg>
-      <div class="c"><div class="big" id="cal">0</div><div class="sm" id="goalTxt">/ 3200 cal</div></div>
+      <div class="c"><div class="big" id="cal">0</div><div class="sm" id="goalTxt">/ 3500 cal</div></div>
     </div>
     <div class="stats">
       <div class="left" id="left"></div>
@@ -802,6 +802,9 @@ const K=(function(){
       else if(c.repeat==="daily") show=true;
       else if(c.repeat==="weekly") show=(wd===c.weekday);
       else { const d=Object.values(st.events).find(e=>e.qid===c.id); show=!d||d.date===date; }
+      if(show&&c.armory){ const ak=date+"_day_"+c.armory, ap=TF?TF.dayProgress(date,c.armory):null;
+        L.push({id:c.id,key:ak,custom:true,auto:true,go:"tf",icon:"⚔️",from:"Armory",title:c.title,xp:0,def:c,src:c.src,
+          done:ev(ak)||(TF?TF.dayComplete(date,c.armory):false),prog:ap&&ap.n?(ap.done+"/"+ap.n+" logged"):""}); return; }
       if(show) L.push({id:c.id,key,custom:true,icon:"📜",from:c.repeat==="daily"?"Daily":(c.repeat==="weekly"?"Weekly · "+WDAYS[c.weekday]:"One-off"),
         title:c.title,xp:c.xp==null?50:c.xp,done,def:c,src:c.src});
     });
@@ -2306,7 +2309,7 @@ const MEALS = [
 ];
 
 const FOODS_VER=15;
-const state = {goal:3200, pgoal:120, foods:clone(DEFAULT_FOODS), days:{}, start:null, fv:FOODS_VER};
+const state = {goal:3500, pgoal:120, foods:clone(DEFAULT_FOODS), days:{}, start:null, fv:FOODS_VER};
 // v2: protein scoop is 130 cal / 20g, whole scoops only
 function migrate(){
   const v=state.fv||1; if(v>=FOODS_VER) return false;
