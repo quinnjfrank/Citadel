@@ -2302,14 +2302,19 @@ const DEFAULT_FOODS = [
   {id:'honey',e:'🍯',n:'Honey tbsp',c:60,p:0},
   {id:'hhcoco',e:'🥥',n:'HH coconut water 8oz',c:60,p:0},
   {id:'microg',e:'⚡',n:'Micro G',c:100,p:4},
+  {id:'sardine',e:'🐟',n:'Wild Planet sardines can',c:170,p:17},
+  {id:'seaweed',e:'🌊',n:'Gimme seaweed pack',c:30,p:1},
+  {id:'chia',e:'🌱',n:'Chia tbsp',c:64,p:2},
+  {id:'mandarin',e:'🍊',n:'Mandarin',c:35,p:0.5},
 ];
 const MEALS = [
   {n:'Breakfast',items:[['date',6],['avo',2],['scoop',1]]},
   {n:'Bean bowl',items:[['garb',1],['beans',1],['tsauce',1],['oliveoil',2]]},
   {n:'Dinner',items:[['date',4],['avo',1],['scoop',1]]},
+  {n:'Daily extras',items:[['sardine',1],['seaweed',1],['chia',2],['orange',1]]},
 ];
 
-const FOODS_VER=18;
+const FOODS_VER=19;
 const state = {goal:3500, pgoal:120, foods:clone(DEFAULT_FOODS), days:{}, start:null, fv:FOODS_VER};
 // v2: protein scoop is 130 cal / 20g, whole scoops only
 function migrate(){
@@ -2374,6 +2379,9 @@ function migrate(){
   }
   if(v<17){ const b=state.foods.find(f=>f.id==='beans'); if(b) b.c=390; } // v17: kidney bean carton is 390 cal
   if(v<18){ const t=state.foods.find(f=>f.id==='tsauce'); if(t) t.c=75; } // v18: arrabbiata, 1.5 servings x 50 cal per bowl
+  if(v<19){ // v19: sardines, seaweed, chia, mandarin
+    [{id:'sardine',e:'🐟',n:'Wild Planet sardines can',c:170,p:17},{id:'seaweed',e:'🌊',n:'Gimme seaweed pack',c:30,p:1},{id:'chia',e:'🌱',n:'Chia tbsp',c:64,p:2},{id:'mandarin',e:'🍊',n:'Mandarin',c:35,p:0.5}].forEach(f=>{ if(!state.foods.some(x=>x.id===f.id)) state.foods.push(f); });
+  }
   state.fv=FOODS_VER; return true;
 }
 let cur = todayKey(), editMode = false, editingId = null;
