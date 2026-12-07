@@ -757,7 +757,7 @@ const K=(function(){
 
   /* ---- auto checks ---- */
   function checkFood(date){
-    if(!refs.Fuel) return; const t=refs.Fuel.totals(date), g=refs.Fuel.goals();
+    if(!refs.Fuel) return; const t=refs.Fuel.totals(date), g=refs.Fuel.goals(date);
     if(t.c>0) award(date+"_foodlog",{date,type:"foodlog",label:"Food tracked",xp:0,quiet:true});
     if(t.c>0 && t.c>=g.goal) award(date+"_food_cal",{date,type:"food",label:"Calorie goal hit",xp:50,big:true});
     if(t.p>0 && t.p>=g.pgoal) award(date+"_food_protein",{date,type:"food",label:"Protein goal hit",xp:50,big:true});
@@ -788,7 +788,7 @@ const K=(function(){
         xp:100, done: ev(key)||(TF?TF.dayComplete(date,day):false), prog:p&&p.n?(p.done+"/"+p.n+" logged"):""});
     }
     if(Fuel){
-      const t=Fuel.totals(date), g=Fuel.goals();
+      const t=Fuel.totals(date), g=Fuel.goals(date);
       L.push({id:"f-cal",key:date+"_food_cal",auto:true,go:"fuel",icon:"🍖",from:"Great Hall",title:"Hit "+g.goal.toLocaleString()+" calories",xp:50,
         done:ev(date+"_food_cal")||(t.c>0&&t.c>=g.goal), prog:Math.round(t.c).toLocaleString()+" / "+g.goal.toLocaleString()});
       L.push({id:"f-pro",key:date+"_food_protein",auto:true,go:"fuel",icon:"💪",from:"Great Hall",title:"Hit "+g.pgoal+"g protein",xp:50,
@@ -2311,8 +2311,8 @@ const MEALS = [
   {n:'Night bowl',items:[['garb',1],['beans',1],['tsauce',1],['oliveoil',2],['chia',1],['avo',1],['date',3]]},
 ];
 
-const FOODS_VER=22;
-const state = {goal:3500, pgoal:120, foods:clone(DEFAULT_FOODS), days:{}, start:null, fv:FOODS_VER};
+const FOODS_VER=23;
+const state = {goal:3500, goalLog:[['0000-00-00',3200],['2026-12-04',3500]], pgoal:120, foods:clone(DEFAULT_FOODS), days:{}, start:null, fv:FOODS_VER};
 // v2: protein scoop is 130 cal / 20g, whole scoops only
 function migrate(){
   const v=state.fv||1; if(v>=FOODS_VER) return false;
@@ -2399,6 +2399,9 @@ function migrate(){
     const ix3=id=>{const i=ORD3.indexOf(id); return i<0?999:i};
     state.foods.sort((a,b)=>ix3(a.id)-ix3(b.id));
   }
+  if(v<23){ // v23: per-day calorie goal history (old days keep 3,200)
+    state.goalLog=[['0000-00-00',3200],['2026-12-04',state.goal||3500]];
+  }
   state.fv=FOODS_VER; return true;
 }
 let cur = todayKey(), editMode = false, editingId = null;
@@ -2413,6 +2416,7 @@ function label(k){const t=todayKey(); if(k===t)return 'Today'; if(k===shift(t,-1
 function r(n){return Math.round(n)}
 function fmtQ(q){return (Math.round(q*10)/10).toString()}
 function food(id){return state.foods.find(f=>f.id===id)}
+function goalFor(k){let g=state.goal; (state.goalLog||[]).forEach(([d,v])=>{ if(d<=k) g=v }); return g}
 function totals(k){let c=0,p=0;(state.days[k]||[]).forEach(i=>{c+=i.c*i.q;p+=i.p*i.q});return {c,p}}
 
 /* ---------- storage: claude db when available, localStorage as backup ---------- */
@@ -2448,7 +2452,7 @@ function saveProf(){
   profPending=true; clearTimeout(profTimer);
   profTimer=setTimeout(()=>{profTimer=null;
     profChain=profChain.then(async()=>{
-      try{ await profRef.set({goal:state.goal,pgoal:state.pgoal,foods:clone(state.foods),start:state.start,fv:state.fv}); setStatus('synced ✓'); }
+      try{ await profRef.set({goal:state.goal,goalLog:clone(state.goalLog||[]),pgoal:state.pgoal,foods:clone(state.foods),start:state.start,fv:state.fv}); setStatus('synced ✓'); }
       catch(e){ onErr(e) }
       finally{ if(!profTimer) profPending=false }
     });
@@ -2470,6 +2474,7 @@ function saveProf(){
         const x=s.data();
         if(typeof x.goal==='number') state.goal=x.goal;
         if(typeof x.pgoal==='number') state.pgoal=x.pgoal;
+        if(Array.isArray(x.goalLog)&&x.goalLog.length) state.goalLog=x.goalLog;
         if(typeof x.start==='string') state.start=x.start;
         if(Array.isArray(x.foods)&&x.foods.length) state.foods=clone(x.foods);
         state.fv=x.fv||1;
@@ -2599,11 +2604,12 @@ function render(){ try{K.touch()}catch(e){}
   $('next').disabled = cur>=t;
   $('prev').disabled = cur<=state.start;
   const {c,p}=totals(cur);
-  const pct=Math.min(c/state.goal,1);
+  const gd=goalFor(cur);
+  const pct=Math.min(c/gd,1);
   $('arc').style.strokeDashoffset = 351.86*(1-pct);
   $('cal').textContent=r(c).toLocaleString();
-  $('goalTxt').textContent='/ '+state.goal.toLocaleString()+' cal';
-  const left=state.goal-c;
+  $('goalTxt').textContent='/ '+gd.toLocaleString()+' cal';
+  const left=gd-c;
   $('left').innerHTML = left>0
     ? `<b>${r(left).toLocaleString()} to go</b>${cur===t?'Keep feeding the machine.':'Short this day.'}`
     : `<b style="color:var(--acc)">Goal hit ✓</b>+${r(-left).toLocaleString()} surplus. That's mass.`;
@@ -2634,21 +2640,21 @@ function render(){ try{K.touch()}catch(e){}
   // history
   const keys=[]; for(let k=t; k>=state.start && keys.length<60; k=shift(k,-1)) keys.push(k);
   const logged=keys.filter(k=>(state.days[k]||[]).length);
-  const hit=logged.filter(k=>totals(k).c>=state.goal).length;
+  const hit=logged.filter(k=>totals(k).c>=goalFor(k)).length;
   const avg=logged.length?r(logged.reduce((s,k)=>s+totals(k).c,0)/logged.length):0;
-  let streak=0; for(let n=(totals(t).c>=state.goal?0:1);;n++){const k=shift(t,-n); if(k<state.start)break; if(totals(k).c>=state.goal) streak++; else break}
-  const max=Math.max(state.goal*1.4, ...keys.map(k=>totals(k).c));
+  let streak=0; for(let n=(totals(t).c>=goalFor(t)?0:1);;n++){const k=shift(t,-n); if(k<state.start)break; if(totals(k).c>=goalFor(k)) streak++; else break}
+  const max=Math.max(...keys.map(k=>goalFor(k)*1.4), ...keys.map(k=>totals(k).c));
   $('hist').innerHTML = `<div class="summary">
       <div><b>${hit}/${logged.length||0}</b><span>days hit</span></div>
       <div><b>${avg.toLocaleString()}</b><span>avg cal</span></div>
       <div><b>${streak}🔥</b><span>streak</span></div></div>`
-    + keys.map(k=>{const v=totals(k).c; const ok=v>=state.goal;
+    + keys.map(k=>{const v=totals(k).c; const gk=goalFor(k); const ok=v>=gk;
       return `<div class="hrow"><div class="d">${k===t?'Today':label(k).replace(/^\w+, /,'')}</div>
         <div class="hb"><i style="width:${v/max*100}%;background:${ok?'var(--acc)':'var(--warn)'}"></i>
-        <span style="position:absolute;top:0;bottom:0;left:${state.goal/max*100}%;width:2px;background:#fff3"></span></div>
+        <span style="position:absolute;top:0;bottom:0;left:${gk/max*100}%;width:2px;background:#fff3"></span></div>
         <div class="v" style="color:${v?(ok?'var(--acc)':'var(--warn)'):'var(--mute)'}">${v?r(v).toLocaleString():'—'}</div></div>`}).join('');
 
-  if(document.activeElement!==$('gCal')) $('gCal').value=state.goal;
+  if(document.activeElement!==$('gCal')) $('gCal').value=goalFor(t);
   if(document.activeElement!==$('gP')) $('gP').value=state.pgoal;
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -2682,7 +2688,7 @@ $('grid').onclick=e=>{
 };
 $('log').onclick=e=>{const b=e.target.closest('[data-b]'); if(!b) return; const d=+b.dataset.d; const f=food(b.dataset.b); bump(b.dataset.b,d); if(d>0) playGas(f?f.c*(f.s||1):100)};
 $('sndBtn').onclick=()=>{soundOn=!soundOn; try{localStorage.setItem(SND,soundOn?'on':'off')}catch(e){} renderSound(); if(soundOn) playGas(150)};
-$('gCal').onchange=()=>{const v=parseInt($('gCal').value,10); if(v>0){state.goal=v;saveProf();render();K.food(todayKey())}};
+$('gCal').onchange=()=>{const v=parseInt($('gCal').value,10); if(v>0){const tk=todayKey(); state.goal=v; state.goalLog=(state.goalLog||[]).filter(e=>e[0]!==tk); state.goalLog.push([tk,v]); state.goalLog.sort((a,b)=>a[0]<b[0]?-1:1); saveProf();render();K.food(todayKey())}};
 $('gP').onchange=()=>{const v=parseInt($('gP').value,10); if(v>0){state.pgoal=v;saveProf();render();K.food(todayKey())}};
 
 function openSheet(id){
@@ -2721,7 +2727,7 @@ render();
 return {
   ready(){ return ready; },
   totals(k){ return totals(k); },
-  goals(){ return {goal:state.goal,pgoal:state.pgoal}; },
+  goals(d){ return {goal:goalFor(d||todayKey()),pgoal:state.pgoal}; },
   enter(){ cur=todayKey(); render(); },
   stat(){ if(!ready) return "…"; const t=totals(todayKey()), left=state.goal-t.c; return left>0 ? (r(left).toLocaleString()+" cal left") : "Goal hit ✓"; }
 };
