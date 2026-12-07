@@ -2292,7 +2292,7 @@ const DEFAULT_FOODS = [
   {id:'wild1p',e:'🃏',n:'Wildcard +1g protein',c:0,p:1},
   {id:'garb',e:'🫘',n:'Garbanzo can',c:400,p:21},
   {id:'beans',e:'🫘',n:'Dark red kidney beans',c:390,p:25},
-  {id:'tsauce',e:'🍅',n:'Tomato sauce',c:80,p:2},
+  {id:'tsauce',e:'🍅',n:'Tomato sauce',c:75,p:2},
   {id:'oliveoil',e:'🫒',n:'Olive oil tbsp',c:120,p:0},
   {id:'quinoa',e:'🌾',n:'Quinoa',c:320,p:12},
   {id:'hummus',e:'🧆',n:'Hummus 2 tbsp',c:70,p:2},
@@ -2309,7 +2309,7 @@ const MEALS = [
   {n:'Dinner',items:[['date',4],['avo',1],['scoop',1]]},
 ];
 
-const FOODS_VER=17;
+const FOODS_VER=18;
 const state = {goal:3500, pgoal:120, foods:clone(DEFAULT_FOODS), days:{}, start:null, fv:FOODS_VER};
 // v2: protein scoop is 130 cal / 20g, whole scoops only
 function migrate(){
@@ -2373,6 +2373,7 @@ function migrate(){
     state.foods.splice(at>=0?at+1:state.foods.length,0,{id:'oliveoil',e:'🫒',n:'Olive oil tbsp',c:120,p:0});
   }
   if(v<17){ const b=state.foods.find(f=>f.id==='beans'); if(b) b.c=390; } // v17: kidney bean carton is 390 cal
+  if(v<18){ const t=state.foods.find(f=>f.id==='tsauce'); if(t) t.c=75; } // v18: arrabbiata, 1.5 servings x 50 cal per bowl
   state.fv=FOODS_VER; return true;
 }
 let cur = todayKey(), editMode = false, editingId = null;
