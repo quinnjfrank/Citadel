@@ -126,16 +126,16 @@ html,body{margin:0;background:var(--bg);color:var(--text);font-family:VT323,mono
 #fuel .bar{height:8px;background:var(--card2);border-radius:99px;overflow:hidden;margin-top:6px}
 #fuel .bar i{display:block;height:100%;background:var(--p);border-radius:99px;transition:width .3s}
 #fuel .plabel{font-size:13px;color:var(--mute);display:flex;justify-content:space-between}
-#fuel .meals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-#fuel .meal{background:linear-gradient(160deg,#1c2a22,#151a1f);border:1px solid #2a3b30;color:var(--tx);border-radius:14px;padding:12px 8px;text-align:left}
+#fuel .meals{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#fuel .meal{background:linear-gradient(160deg,#1c2a22,#151a1f);border:1px solid #2a3b30;color:var(--tx);border-radius:14px;padding:24px 5px 9px;text-align:left}
 #fuel .meal{position:relative}
-#fuel .meal b{display:block;font-size:14px}
-#fuel .meal .eye{position:absolute;top:4px;right:4px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:var(--mute);font-size:13px}
+#fuel .meal b{display:block;font-size:12px;line-height:1.15;overflow-wrap:anywhere}
+#fuel .meal .eye{position:absolute;top:2px;right:2px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:var(--mute);font-size:13px}
 #fuel .meal .eye:active{background:#ffffff14}
 #fuel .mi{display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px solid var(--line);font-size:15px}
 #fuel .mi span{color:var(--mute);font-size:13px}
 #fuel .mt{display:flex;justify-content:space-between;padding:12px 2px 16px;font-weight:700}
-#fuel .meal span{font-size:11px;color:var(--mute)}
+#fuel .meal span{font-size:10px;color:var(--mute)}
 #fuel .meal:active,#fuel .food:active{transform:scale(.96)}
 #fuel .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #fuel .food{position:relative;background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:14px;padding:10px 8px;text-align:left;min-height:78px;transition:transform .08s}
@@ -2309,7 +2309,7 @@ const DEFAULT_FOODS = [
 ];
 const MEALS = [
   {n:'Pre-workout',items:[['date',3],['mandarin',1]]},
-  {n:'Post-workout bowl + multi',items:[['garb',1],['beans',1],['tsauce',1],['oliveoil',2],['chia',1],['mandarin',1]]},
+  {n:'Post-workout + multi',items:[['garb',1],['beans',1],['tsauce',1],['oliveoil',2],['chia',1],['mandarin',1]]},
   {n:'Deep work',items:[['sardine',1],['avo',1],['seaweed',1]]},
   {n:'Night bowl',items:[['garb',1],['beans',1],['tsauce',1],['oliveoil',2],['chia',1],['avo',1],['date',3]]},
 ];
