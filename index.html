@@ -2283,7 +2283,7 @@ init();
 
 const Fuel=(function(){
 const DEFAULT_FOODS = [
-  {id:'date',e:'🌴',n:'Date',c:55,p:0.5},
+{id:'date',e:'🌴',n:'Date',c:55,p:0.5},
   {id:'avo',e:'🥑',n:'Avocado',c:300,p:3,s:0.5},
   {id:'garb',e:'🫘',n:'Garbanzo can',c:400,p:21},
   {id:'beans',e:'🫘',n:'Dark red kidney beans',c:390,p:25},
@@ -2295,14 +2295,14 @@ const DEFAULT_FOODS = [
   {id:'mandarin',e:'🍊',n:'Mandarin',c:35,p:0.5},
   {id:'scoop',e:'💪',n:'Protein scoop',c:130,p:20},
   {id:'banana',e:'🍌',n:'Banana',c:120,p:1.5},
+  {id:'orange',e:'🍊',n:'Orange',c:70,p:1},
+  {id:'microg',e:'⚡',n:'Micro G',c:100,p:4},
+  {id:'apple',e:'🍎',n:'Gala apple',c:100,p:0},
+  {id:'pear',e:'🍐',n:'Pear',c:120,p:1},
+  {id:'hhcoco',e:'🥥',n:'HH coconut water 8oz',c:60,p:0},
+  {id:'honey',e:'🍯',n:'Honey tbsp',c:60,p:0},
   {id:'wild50',e:'🃏',n:'Wildcard +50 cal',c:50,p:0},
   {id:'wild1p',e:'🃏',n:'Wildcard +1g protein',c:0,p:1},
-  {id:'orange',e:'🍊',n:'Orange',c:70,p:1},
-  {id:'pear',e:'🍐',n:'Pear',c:120,p:1},
-  {id:'apple',e:'🍎',n:'Gala apple',c:100,p:0},
-  {id:'honey',e:'🍯',n:'Honey tbsp',c:60,p:0},
-  {id:'hhcoco',e:'🥥',n:'HH coconut water 8oz',c:60,p:0},
-  {id:'microg',e:'⚡',n:'Micro G',c:100,p:4},
 ];
 const MEALS = [
   {n:'Pre-workout',items:[['date',3],['mandarin',1]]},
@@ -2311,7 +2311,7 @@ const MEALS = [
   {n:'Night bowl',items:[['garb',1],['beans',1],['tsauce',1],['oliveoil',2],['chia',1],['avo',1],['date',3]]},
 ];
 
-const FOODS_VER=20;
+const FOODS_VER=21;
 const state = {goal:3500, pgoal:120, foods:clone(DEFAULT_FOODS), days:{}, start:null, fv:FOODS_VER};
 // v2: protein scoop is 130 cal / 20g, whole scoops only
 function migrate(){
@@ -2388,6 +2388,11 @@ function migrate(){
     const ORD=['date','avo','garb','beans','tsauce','oliveoil','sardine','seaweed','chia','mandarin','scoop','banana','wild50','wild1p','orange','pear','apple','honey','hhcoco','microg'];
     const ix=id=>{const i=ORD.indexOf(id); return i<0?999:i};
     state.foods.sort((a,b)=>ix(a.id)-ix(b.id));
+  }
+  if(v<21){ // v21: reorder grid (3 across)
+    const ORD2=['date','avo','garb','beans','tsauce','oliveoil','sardine','seaweed','chia','mandarin','scoop','banana','orange','microg','apple','pear','hhcoco','honey','wild50','wild1p'];
+    const ix2=id=>{const i=ORD2.indexOf(id); return i<0?999:i};
+    state.foods.sort((a,b)=>ix2(a.id)-ix2(b.id));
   }
   state.fv=FOODS_VER; return true;
 }
