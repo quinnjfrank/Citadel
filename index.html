@@ -2285,27 +2285,24 @@ const Fuel=(function(){
 const DEFAULT_FOODS = [
   {id:'date',e:'🌴',n:'Date',c:55,p:0.5},
   {id:'avo',e:'🥑',n:'Avocado',c:300,p:3,s:0.5},
-  {id:'scoop',e:'💪',n:'Protein scoop',c:130,p:20},
-  {id:'banana',e:'🍌',n:'Banana',c:120,p:1.5},
-  {id:'cashew',e:'🥜',n:'15 cashews',c:150,p:5},
-  {id:'wild50',e:'🃏',n:'Wildcard +50 cal',c:50,p:0},
-  {id:'wild1p',e:'🃏',n:'Wildcard +1g protein',c:0,p:1},
   {id:'garb',e:'🫘',n:'Garbanzo can',c:400,p:21},
   {id:'beans',e:'🫘',n:'Dark red kidney beans',c:390,p:25},
   {id:'tsauce',e:'🍅',n:'Tomato sauce',c:75,p:2},
   {id:'oliveoil',e:'🫒',n:'Olive oil tbsp',c:120,p:0},
-  {id:'quinoa',e:'🌾',n:'Quinoa',c:320,p:12},
-  {id:'hummus',e:'🧆',n:'Hummus 2 tbsp',c:70,p:2},
+  {id:'sardine',e:'🐟',n:'Wild Planet Sardines',c:170,p:17},
+  {id:'seaweed',e:'🎋',n:'Seaweed pack',c:30,p:1},
+  {id:'chia',e:'🌾',n:'Chia tbsp',c:64,p:2},
+  {id:'mandarin',e:'🍊',n:'Mandarin',c:35,p:0.5},
+  {id:'scoop',e:'💪',n:'Protein scoop',c:130,p:20},
+  {id:'banana',e:'🍌',n:'Banana',c:120,p:1.5},
+  {id:'wild50',e:'🃏',n:'Wildcard +50 cal',c:50,p:0},
+  {id:'wild1p',e:'🃏',n:'Wildcard +1g protein',c:0,p:1},
   {id:'orange',e:'🍊',n:'Orange',c:70,p:1},
   {id:'pear',e:'🍐',n:'Pear',c:120,p:1},
   {id:'apple',e:'🍎',n:'Gala apple',c:100,p:0},
   {id:'honey',e:'🍯',n:'Honey tbsp',c:60,p:0},
   {id:'hhcoco',e:'🥥',n:'HH coconut water 8oz',c:60,p:0},
   {id:'microg',e:'⚡',n:'Micro G',c:100,p:4},
-  {id:'sardine',e:'🐟',n:'Wild Planet sardines can',c:170,p:17},
-  {id:'seaweed',e:'🌊',n:'Gimme seaweed pack',c:30,p:1},
-  {id:'chia',e:'🌱',n:'Chia tbsp',c:64,p:2},
-  {id:'mandarin',e:'🍊',n:'Mandarin',c:35,p:0.5},
 ];
 const MEALS = [
   {n:'Pre-workout',items:[['date',3],['mandarin',1]]},
@@ -2314,7 +2311,7 @@ const MEALS = [
   {n:'Night bowl',items:[['garb',1],['beans',1],['tsauce',1],['oliveoil',2],['chia',1],['avo',1],['date',3]]},
 ];
 
-const FOODS_VER=19;
+const FOODS_VER=20;
 const state = {goal:3500, pgoal:120, foods:clone(DEFAULT_FOODS), days:{}, start:null, fv:FOODS_VER};
 // v2: protein scoop is 130 cal / 20g, whole scoops only
 function migrate(){
@@ -2381,6 +2378,16 @@ function migrate(){
   if(v<18){ const t=state.foods.find(f=>f.id==='tsauce'); if(t) t.c=75; } // v18: arrabbiata, 1.5 servings x 50 cal per bowl
   if(v<19){ // v19: sardines, seaweed, chia, mandarin
     [{id:'sardine',e:'🐟',n:'Wild Planet sardines can',c:170,p:17},{id:'seaweed',e:'🌊',n:'Gimme seaweed pack',c:30,p:1},{id:'chia',e:'🌱',n:'Chia tbsp',c:64,p:2},{id:'mandarin',e:'🍊',n:'Mandarin',c:35,p:0.5}].forEach(f=>{ if(!state.foods.some(x=>x.id===f.id)) state.foods.push(f); });
+  }
+  if(v<20){ // v20: trim unused foods, rename, reorder daily foods to the top
+    state.foods=state.foods.filter(f=>!['quinoa','hummus','cashew'].includes(f.id));
+    const g=id=>state.foods.find(f=>f.id===id);
+    if(g('sardine')) g('sardine').n='Wild Planet Sardines';
+    if(g('seaweed')){ g('seaweed').n='Seaweed pack'; g('seaweed').e='🎋'; }
+    if(g('chia')) g('chia').e='🌾';
+    const ORD=['date','avo','garb','beans','tsauce','oliveoil','sardine','seaweed','chia','mandarin','scoop','banana','wild50','wild1p','orange','pear','apple','honey','hhcoco','microg'];
+    const ix=id=>{const i=ORD.indexOf(id); return i<0?999:i};
+    state.foods.sort((a,b)=>ix(a.id)-ix(b.id));
   }
   state.fv=FOODS_VER; return true;
 }
